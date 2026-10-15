@@ -29,6 +29,16 @@ const env = s.env.ENVIRONMENT ?? 'local';
 const robotsNoindex = noindex || env !== 'production';
 const canonicalUrl = canonical ? s.siteUrl + canonical : null;
 const footer = await footerData(s);
+// hreflang only for pairs verified on BOTH sides (the CZ page must link back) — see docs/BLOCKERS.md
+let hreflang = alternates;
+if (!hreflang.length && canonical) {
+  try {
+    const pair = await s.db.first<{ cz_url: string }>("SELECT cz_url FROM hreflang_pairs WHERE market = ? AND sk_path = ? AND status = 'verified_both'", [s.market, canonical]);
+    if (pair) hreflang = [{ lang: 'sk-SK', href: s.siteUrl + canonical }, { lang: 'cs-CZ', href: pair.cz_url }];
+  } catch {
+    hreflang = [];
+  }
+}
 const analytics = s.env.ANALYTICS_ENABLED === '1' && !!s.env.GA4_ID;
 const og = ogImage ? (ogImage.startsWith('http') ? ogImage : s.siteUrl + ogImage) : s.siteUrl + '/assets/icon-512.png';
 ---
@@ -41,7 +51,7 @@ const og = ogImage ? (ogImage.startsWith('http') ? ogImage : s.siteUrl + ogImage
     {description && <meta name="description" content={description} />}
     <meta name="robots" content={robotsNoindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
+    {hreflang.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
     <link rel="preload" href="/fonts/bricolage-km.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
