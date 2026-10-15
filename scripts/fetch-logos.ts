@@ -79,6 +79,17 @@ async function fromSite(homepage: string): Promise<Uint8Array | null> {
   return null;
 }
 
+/** Remote R2 upload through the Cloudflare REST API (≈ 0.3 s) instead of one wrangler process per file (≈ 5 s). */
+async function putRemote(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
+  const acc = process.env.CLOUDFLARE_ACCOUNT_ID!;
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acc}/r2/buckets/${BUCKET}/objects/${key}`, {
+    method: 'PUT',
+    headers: { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL!, 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY!, 'content-type': contentType, 'cache-control': 'public, max-age=31536000, immutable' },
+    body: bytes as unknown as BodyInit,
+  });
+  if (!res.ok) throw new Error(`R2 PUT ${key}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
+}
+
 async function main() {
   const db = openTarget(target);
   const now = Math.floor(Date.now() / 1000);
@@ -127,9 +138,11 @@ async function main() {
     const key = `logos/${sha.slice(0, 12)}-${b.root_domain}.${v.kind}`;
     console.log(`${apply ? '↑' : '·'} ${b.root_domain} ← ${source} (${v.kind} ${v.w}×${v.h})`);
     if (apply) {
-      const f = join(tmp, `${sha.slice(0, 12)}.${v.kind}`);
-      writeFileSync(f, bytes);
-      wrangler(['r2', 'object', 'put', `${BUCKET}/${key}`, '--file', f, '--content-type', MIME[v.kind], ...(target === 'local' ? ['--local', '--persist-to', STATE_DIR] : ['--remote'])]);
+      if (target === 'local') {
+        const f = join(tmp, `${sha.slice(0, 12)}.${v.kind}`);
+        writeFileSync(f, bytes);
+        wrangler(['r2', 'object', 'put', `${BUCKET}/${key}`, '--file', f, '--content-type', MIME[v.kind], '--local', '--persist-to', STATE_DIR]);
+      } else await putRemote(key, bytes, MIME[v.kind]);
       stmts.push(
         { sql: 'UPDATE brands SET logo_key = ?, logo_w = ?, logo_h = ?, updated_at = ? WHERE id = ?', params: [key, v.w, v.h, now, b.id] },
         { sql: "INSERT INTO media (market, r2_key, mime, bytes, width, height, alt, sha256, purpose, created_by, created_at) VALUES ('sk', ?, ?, ?, ?, ?, ?, ?, 'logo', ?, ?) ON CONFLICT (r2_key) DO NOTHING", params: [key, MIME[v.kind], bytes.length, v.w, v.h, `${b.name} logo`, sha, `fetch-logos:${source}`, now] },

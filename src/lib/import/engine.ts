@@ -496,9 +496,20 @@ async function runCatalog(db: Db, source: SourceRow, adapter: Adapter, opts: Run
         report.updated++;
       }
 
-      // store (match by domain)
-      const st = stores.get(host);
-      if (!st) {
+      // store: the campaign's own store (created by the coupon import) wins over a domain match
+      const own = ex?.store_id ? [...stores.values()].find((x) => x.id === ex.store_id) : undefined;
+      if (own) {
+        if (publishable && (own.status === 'review' || own.status === 'draft') && !locked(own.locked_fields).has('status')) {
+          own.status = 'published';
+          stmts.push({ sql: "UPDATE stores SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?", params: [t0, t0, own.id] });
+          report.updated++;
+        }
+        stmts.push({ sql: 'UPDATE stores SET restricted_reason = ?, homepage_url = COALESCE(homepage_url, ?) WHERE id = ?', params: [restricted, e.homepage, own.id] });
+      }
+      const st = own ? own : stores.get(host);
+      if (own) {
+        // fall through to the brand/logo part below
+      } else if (!st) {
         const name = storeNameFrom(e.campaign, host);
         let slug = slugify(name);
         if (slugs.has(slug)) slug = `${slug}-${slugify(host).slice(0, 20)}`;
@@ -511,8 +522,10 @@ async function runCatalog(db: Db, source: SourceRow, adapter: Adapter, opts: Run
         stmts.push({ sql: "UPDATE stores SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE market = ? AND domain = ?", params: [t0, t0, source.market, host] });
         report.updated++;
       }
-      stmts.push({ sql: 'UPDATE stores SET restricted_reason = ?, homepage_url = COALESCE(homepage_url, ?) WHERE market = ? AND domain = ?', params: [restricted, e.homepage, source.market, host] });
-      stmts.push({ sql: 'UPDATE campaigns SET store_id = (SELECT id FROM stores WHERE market = ? AND domain = ?) WHERE network_id = ? AND account_id = ? AND market = ? AND external_id = ? AND store_id IS NULL', params: [source.market, host, source.network_id, source.account_id, source.market, e.campaign.externalId] });
+      if (!own) {
+        stmts.push({ sql: 'UPDATE stores SET restricted_reason = ?, homepage_url = COALESCE(homepage_url, ?) WHERE market = ? AND domain = ?', params: [restricted, e.homepage, source.market, host] });
+        stmts.push({ sql: 'UPDATE campaigns SET store_id = (SELECT id FROM stores WHERE market = ? AND domain = ?) WHERE network_id = ? AND account_id = ? AND market = ? AND external_id = ? AND store_id IS NULL', params: [source.market, host, source.network_id, source.account_id, source.market, e.campaign.externalId] });
+      }
 
       // brand + logo source
       const key = host.replace(/\.[a-z]{2,4}$/, '').split('.').pop() ?? host;
@@ -522,7 +535,7 @@ async function runCatalog(db: Db, source: SourceRow, adapter: Adapter, opts: Run
           stmts.push({ sql: 'INSERT OR IGNORE INTO brands (name, slug, root_domain, created_at, updated_at) VALUES (?,?,?,?,?)', params: [e.name.replace(/\.(sk|cz|com|eu)$/i, ''), slugify(key), key, t0, t0] });
         }
         if (e.logoUrl && !brands.get(key)!.logo_key) stmts.push({ sql: 'UPDATE brands SET logo_source_url = COALESCE(logo_source_url, ?) WHERE root_domain = ? AND logo_key IS NULL', params: [e.logoUrl, key] });
-        stmts.push({ sql: 'UPDATE stores SET brand_id = (SELECT id FROM brands WHERE root_domain = ?) WHERE market = ? AND domain = ? AND brand_id IS NULL', params: [key, source.market, host] });
+        stmts.push({ sql: own ? 'UPDATE stores SET brand_id = (SELECT id FROM brands WHERE root_domain = ?) WHERE id = ? AND brand_id IS NULL' : 'UPDATE stores SET brand_id = (SELECT id FROM brands WHERE root_domain = ?) WHERE market = ? AND domain = ? AND brand_id IS NULL', params: own ? [key, own.id] : [key, source.market, host] });
       }
     }
     if (write) {

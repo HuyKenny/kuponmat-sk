@@ -87,6 +87,16 @@ describe('catalog import', () => {
     expect((await db.first<{ n: number }>("SELECT COUNT(*) n FROM stores WHERE status = 'published'"))!.n).toBe(n);
   });
 
+  it('catalog reuses the store the coupon import already created for the campaign (no empty duplicates)', async () => {
+    const db = migratedDb();
+    await run(db, 'cj-sk'); // coupon import first: creates stores from offer destinations
+    const before = (await db.first<{ n: number }>('SELECT COUNT(*) n FROM stores'))!.n;
+    await run(db, 'cj-catalog-sk');
+    const orphans = await db.first<{ n: number }>('SELECT COUNT(*) n FROM stores s WHERE NOT EXISTS (SELECT 1 FROM campaigns c WHERE c.store_id = s.id) AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.store_id = s.id)');
+    expect(orphans!.n).toBe(0);
+    expect((await db.first<{ n: number }>('SELECT COUNT(*) n FROM stores'))!.n).toBeGreaterThanOrEqual(before);
+  });
+
   it('restricted shops: adult, gambling, dating', () => {
     expect(restrictedReason('Seznamka EliteDate', 'elitedate.sk')).toBe('zoznamka');
     expect(restrictedReason('Tipsport kasino', 'tipsport.sk')).toBe('hazard');

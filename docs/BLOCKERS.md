@@ -15,11 +15,17 @@ Seřazeno podle dopadu. U každého: co chybí, kdo to může udělat, co je hot
    - Ověřit povolení kupónových webů u každé kampaně (eHUB: Futbaltour.sk zakazuje).
 3. **Právní kontrola** podmínek a zásad ochrany údajů (`/obchodne-podmienky/`, `/ochrana-osobnych-udajov/`) — vycházejí
    z CZ textů a údajů provozovatele z kuponmat.cz; netvrdíme úplný právní soulad.
-4. **Kontaktní e-mail** — `info@kuponmat.sk` neexistuje; kontakt zatím `info@kuponmat.cz` (existující adresa provozovatele).
-   Pro SK nastavit e-mail (např. CF Email Routing) a změnit stránku Kontakt v adminu.
+4. ~~Kontaktní e-mail~~ — ✅ `info@kuponmat.sk` → `napis@sbalit.cz` (Cloudflare Email Routing, MX + SPF v zóně), kontakt na webu přepsán.
 5. **Obsah** — slovenské texty obchodů a kategorií, alt texty, překlad 37 CJ/eHUB ponúk v češtině/angličtině (fronta kontroly),
    přiřazení kategorií 55 obchodům (navrženo automaticky 46). Bez toho je web funkční, ale tenčí než CZ.
 6. **Měření** — GA4 je vypnuté; pokud ho chcete, je potřeba SK GA4 property, `GA4_ID`, `ANALYTICS_ENABLED=1` a doplnit zásady.
+
+## Katalog obchodů — co zbývá
+- **eHUB: 89 SK kampaní je „pending“** (žádost o přijetí neschválena/nepodána) — v panelu eHUB požádat o přijetí; po schválení se obchody samy zveřejní při dalším katalogovém běhu (denně).
+- **AffiliatePort katalog z Workeru nejde (403)** — spouští se z malinny `pnpm tsx scripts/import-cli.ts --target production affiliateport-catalog-sk` (zdroj je vypnutý v cronu). Řešení: spouštět z GitHub Actions nebo opakovat ručně.
+- **Affial** nemá stav schválení ani `a_bid` → 16 obchodů čeká na ruční schválení v adminu kampaní.
+- Obchody bez loga: Dedoma.sk, Brendon.sk (nahrát v `/admin/media/`).
+- Hazard/erotika/seznamky se nezveřejňují automaticky (4 obchody ve frontě).
 
 ## Funkce, které čekají na data nebo zdroj
 - **Letáky a akcie podle produktu:** modul hotový (ruční upload do R2), ale **SK reťazce/letáky zatím nejsou** — CZ scrapery se
