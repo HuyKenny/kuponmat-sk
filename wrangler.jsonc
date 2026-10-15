@@ -1,0 +1,82 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Web Worker (Astro SSR + /go + /api). @astrojs/cloudflare (via @cloudflare/vite-plugin) flattens the
+  // environment chosen by CLOUDFLARE_ENV at build time into dist/server/wrangler.json; deploy uses THAT file.
+  // Bindings are not inherited by environments, so every env repeats them on purpose.
+  //
+  // Top level = local development only (miniflare, local D1/R2, no real data).
+  "name": "kuponmat-sk-local",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "binding": "ASSETS", "directory": "./dist/client", "html_handling": "auto-trailing-slash", "not_found_handling": "none" },
+  "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "kuponmat-sk-media-local" }],
+  "ratelimits": [
+    { "name": "RL_EVENTS", "namespace_id": "72001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_SEARCH", "namespace_id": "72002", "simple": { "limit": 90, "period": 60 } },
+    { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    "ENVIRONMENT": "local",
+    "SITE_URL": "http://localhost:8791",
+    "MARKET": "sk",
+    "ALLOWED_HOSTS": "localhost,127.0.0.1",
+    "REQUIRE_ACCESS_EVERYWHERE": "0",
+    "ANALYTICS_ENABLED": "0"
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+
+  "env": {
+    "staging": {
+      "name": "kuponmat-sk-staging",
+      // Only reachable as kuponmat-sk-staging.huy-kenny.workers.dev, which sits behind Cloudflare Access
+      // (whole host). The Worker re-checks the Access JWT on every SSR request (REQUIRE_ACCESS_EVERYWHERE).
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-staging", "database_id": "701a77f3-16ca-47dc-ba48-13738d062a7e", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "kuponmat-sk-media-staging" }],
+      "services": [{ "binding": "IMPORTER", "service": "kuponmat-sk-import-staging" }],
+      "ratelimits": [
+        { "name": "RL_EVENTS", "namespace_id": "72001", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_SEARCH", "namespace_id": "72002", "simple": { "limit": 90, "period": 60 } },
+        { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } }
+      ],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "SITE_URL": "https://kuponmat-sk-staging.huy-kenny.workers.dev",
+        "MARKET": "sk",
+        "ALLOWED_HOSTS": "kuponmat-sk-staging.huy-kenny.workers.dev",
+        "REQUIRE_ACCESS_EVERYWHERE": "1",
+        "ANALYTICS_ENABLED": "0",
+        "ACCESS_TEAM_DOMAIN": "proud-pine-5d46.cloudflareaccess.com"
+      }
+      // secrets (wrangler secret put --env staging): ACCESS_AUD, IP_HASH_SALT, IMPORT_SHARED_SECRET
+    },
+    "production": {
+      "name": "kuponmat-sk",
+      // NOT deployed yet (needs Kenny's explicit go-ahead). Custom domain only, no workers.dev alias.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "kuponmat.sk", "custom_domain": true }],
+      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-production", "database_id": "REPLACE_AT_LAUNCH", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "kuponmat-sk-media" }],
+      "services": [{ "binding": "IMPORTER", "service": "kuponmat-sk-import" }],
+      "ratelimits": [
+        { "name": "RL_EVENTS", "namespace_id": "72011", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_SEARCH", "namespace_id": "72012", "simple": { "limit": 90, "period": 60 } },
+        { "name": "RL_ADMIN", "namespace_id": "72013", "simple": { "limit": 120, "period": 60 } }
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "SITE_URL": "https://kuponmat.sk",
+        "MARKET": "sk",
+        "ALLOWED_HOSTS": "kuponmat.sk",
+        "REQUIRE_ACCESS_EVERYWHERE": "0",
+        "ANALYTICS_ENABLED": "0",
+        "ACCESS_TEAM_DOMAIN": "proud-pine-5d46.cloudflareaccess.com"
+      }
+    }
+  }
+}
