@@ -4,7 +4,8 @@
  */
 import { normalize } from './text';
 
-const RE = /\b(erot|sex|porn|swing|kasin|casino|poker|hazard|stavk|betting|sazk|lotter|sloty|slots|seznamk|zoznamk|dating|flirt|vimax|erecta|erekc|potenc)/;
+// substring match on purpose: "Isexshop", "Sexicek", "LolipopCZ" have no word boundary before the keyword
+const RE = /(erot|sex|porn|swing|kasin|casino|poker|hazard|stavk|betting|sazk|lotter|sloty|slots|seznamk|zoznamk|dating|flirt|vimax|erecta|erekc|potenc)/;
 
 export function restrictedReason(name: string, domain: string, categories: string[] = []): string | null {
   const hay = normalize(`${name} ${domain} ${categories.join(' ')}`);
