@@ -47,8 +47,12 @@ export function judgeSk(h: MarketHints): MarketVerdict {
   // Czech wording: the offer may still be valid in SK, but the text must be checked/rewritten by an editor.
   const czechText = /[ěřůĚŘŮ]|(^|[^\p{L}])(slev[auy]|zdarma)(?!\p{L})/iu.test(text);
 
+  // English wording (international programs): same treatment — an editor writes the Slovak text first.
+  const englishText = !/[áäčďéíĺľňóôŕšťúýž]/i.test(text) && /\b(discount|off|everything|shipping|order|store|sale|your|save)\b/i.test(text);
+
   const verdict = decide();
   if (czechText && verdict.status === 'confirmed') return { status: 'unclear', reasons: [...verdict.reasons, 'text ponuky je po česky — treba preložiť'] };
+  if (englishText && verdict.status === 'confirmed') return { status: 'unclear', reasons: [...verdict.reasons, 'text ponuky je po anglicky — treba preložiť'] };
   return verdict;
 
   function decide(): MarketVerdict {
@@ -61,7 +65,8 @@ export function judgeSk(h: MarketHints): MarketVerdict {
   if (tld === 'sk' && !neg.some((r) => r.startsWith('jazyk') || r.startsWith('kampaň'))) return { status: 'confirmed', reasons: pos };
   if ((country === 'SK' || locale === 'sk') && !neg.length && pos.length >= 2) return { status: 'confirmed', reasons: pos };
   if (pos.length && !neg.length) return { status: 'unclear', reasons: pos };
-  if (!pos.length) return { status: neg.length ? 'rejected' : 'unclear', reasons: neg.length ? neg : ['žiadny údaj o krajine'] };
+  // No positive SK signal at all = not an SK offer (keeps foreign programs out of the review queue).
+  if (!pos.length) return { status: 'rejected', reasons: neg.length ? neg : ['žiadny doklad, že ponuka platí pre SK'] };
   return { status: 'unclear', reasons: [...pos, ...neg] };
   }
 }

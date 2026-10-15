@@ -190,7 +190,7 @@ async function openModal(id: number): Promise<void> {
     if (!r.ok) throw new Error(String(r.status));
     const o = (await r.json()) as OfferApi;
     if (modalOfferId !== id) return;
-    set('title')!.textContent = o.code ? SK.title(o.store.name) : SK.dealTitle(o.store.name);
+    set('title')!.textContent = o.title || (o.code ? SK.title(o.store.name) : SK.dealTitle(o.store.name)); // CZ shows the coupon title
     if (o.store.logo) {
       const img = document.createElement('img');
       img.src = o.store.logo;

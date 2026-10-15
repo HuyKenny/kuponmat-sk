@@ -37,7 +37,7 @@ export async function verifyAccessJwt(
   const parts = token.split('.');
   if (parts.length !== 3) return { ok: false, reason: 'malformed token' };
   let header: { alg?: string; kid?: string };
-  let payload: { aud?: string | string[]; iss?: string; exp?: number; nbf?: number; email?: string; sub?: string };
+  let payload: { aud?: string | string[]; iss?: string; exp?: number; nbf?: number; email?: string; sub?: string; common_name?: string };
   try {
     header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0]!)));
     payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1]!)));
@@ -62,7 +62,8 @@ export async function verifyAccessJwt(
   if (!aud.includes(opts.aud)) return { ok: false, reason: 'wrong audience' };
   if (typeof payload.exp !== 'number' || payload.exp < now - 30) return { ok: false, reason: 'expired' };
   if (typeof payload.nbf === 'number' && payload.nbf > now + 30) return { ok: false, reason: 'not yet valid' };
-  const email = payload.email ?? payload.sub ?? '';
+  // Users carry `email`; Access service tokens (automated checks) carry `common_name` = client id and an empty sub.
+  const email = payload.email || (payload.common_name ? `service:${payload.common_name}` : '') || payload.sub || '';
   if (!email) return { ok: false, reason: 'no identity' };
   return { ok: true, email };
 }

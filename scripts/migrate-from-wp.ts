@@ -38,19 +38,19 @@ async function main(): Promise<void> {
   const source = (await res.json()) as Array<{ id: number; slug: string; name: string }>;
   const srcIds = new Set(source.map((c) => c.id));
   for (const c of source) if (!CATEGORY_MAP.some((m) => m.czId === c.id)) report.categories.sourceUnmapped.push(`${c.id} ${c.slug}`);
+  const existingCats = new Set((await db.all<{ slug: string }>("SELECT slug FROM categories WHERE market = 'sk'")).map((r) => r.slug));
+  const catStmts: Array<{ sql: string; params: Array<string | number | null> }> = [];
   for (const m of CATEGORY_MAP) {
     if (!srcIds.has(m.czId)) report.categories.sourceMissing.push(m.czSlug);
-    const ex = await db.first<{ id: number }>('SELECT id FROM categories WHERE market = ? AND slug = ?', ['sk', m.skSlug]);
-    if (ex) {
+    if (existingCats.has(m.skSlug)) {
       report.categories.existing.push(m.skSlug);
       continue;
     }
     report.categories.created.push(m.skSlug);
-    if (apply) {
-      const r = await db.run('INSERT INTO categories (market, slug, name, sort, hidden, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (market, slug) DO NOTHING', ['sk', m.skSlug, m.skName, m.sort, m.hidden ? 1 : 0, 'published', now, now]);
-      if (r.lastRowId) await db.run('INSERT INTO legacy_map (source, source_type, source_id, target_type, target_id, created_at) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING', ['wp-cz', 'coupon-category', String(m.czId), 'category', r.lastRowId, now]);
-    }
+    catStmts.push({ sql: 'INSERT INTO categories (market, slug, name, sort, hidden, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (market, slug) DO NOTHING', params: ['sk', m.skSlug, m.skName, m.sort, m.hidden ? 1 : 0, 'published', now, now] });
+    catStmts.push({ sql: "INSERT INTO legacy_map (source, source_type, source_id, target_type, target_id, created_at) SELECT 'wp-cz', 'coupon-category', ?, 'category', id, ? FROM categories WHERE market = 'sk' AND slug = ? ON CONFLICT DO NOTHING", params: [String(m.czId), now, m.skSlug] });
   }
+  if (apply && catStmts.length) await db.batch(catStmts);
 
   // 2) brands + logos for SK stores that exist in the target (logos only for brands we actually show)
   const files = existsSync(LOGO_DIR) ? readdirSync(LOGO_DIR) : [];
@@ -59,24 +59,33 @@ async function main(): Promise<void> {
     const m = /^(.+?)-(cz|com|eu|sk|net|de|at)\.(png|jpe?g|webp|svg|gif)$/i.exec(f) ?? /^(.+)\.(png|jpe?g|webp|svg|gif)$/i.exec(f);
     if (m && !byKey.has(m[1]!)) byKey.set(m[1]!, f);
   }
-  const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; brand_id: number | null }>("SELECT id, slug, name, domain, brand_id FROM stores WHERE market = 'sk'");
+  const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; brand_id: number | null }>("SELECT s.id, s.slug, s.name, s.domain, s.brand_id FROM stores s WHERE s.market = 'sk' AND (s.status = 'published' OR EXISTS (SELECT 1 FROM offers o WHERE o.store_id = s.id AND o.publish_status IN ('published', 'review')))");
+  const keyOf = (d: string | null) => (d ?? '').replace(/\.[a-z]{2,4}$/, '').split('.').pop() ?? '';
+  // create missing brands in one batch, then read them all back
+  const brandRows = new Map((await db.all<{ id: number; root_domain: string; logo_key: string | null }>('SELECT id, root_domain, logo_key FROM brands')).map((b) => [b.root_domain, b]));
+  const newBrands = new Map<string, string>();
   for (const st of stores) {
-    const key = (st.domain ?? '').replace(/\.[a-z]{2,4}$/, '').split('.').pop() ?? '';
+    const key = keyOf(st.domain);
+    if (key && !brandRows.has(key) && !newBrands.has(key)) newBrands.set(key, st.name.replace(/\.(sk|cz|com|eu)$/i, ''));
+  }
+  report.brands.created.push(...newBrands.keys());
+  if (apply && newBrands.size) {
+    await db.batch([...newBrands].map(([key, name]) => ({ sql: 'INSERT INTO brands (name, slug, root_domain, created_at, updated_at) VALUES (?,?,?,?,?) ON CONFLICT (slug) DO NOTHING', params: [name, normalize(key).replace(/\s+/g, '-'), key, now, now] })));
+    for (const b of await db.all<{ id: number; root_domain: string; logo_key: string | null }>('SELECT id, root_domain, logo_key FROM brands')) brandRows.set(b.root_domain, b);
+  }
+  const linkStmts: Array<{ sql: string; params: Array<string | number | null> }> = [];
+  const logoDone = new Set<string>();
+  for (const st of stores) {
+    const key = keyOf(st.domain);
     if (!key) continue;
-    let brand = await db.first<{ id: number; logo_key: string | null }>('SELECT id, logo_key FROM brands WHERE root_domain = ?', [key]);
+    const brand = brandRows.get(key) ?? null;
     const file = byKey.get(key);
-    if (!brand) {
-      report.brands.created.push(key);
-      if (apply) {
-        const name = st.name.replace(/\.(sk|cz|com|eu)$/i, '');
-        const r = await db.run('INSERT INTO brands (name, slug, root_domain, created_at, updated_at) VALUES (?,?,?,?,?) ON CONFLICT (slug) DO NOTHING', [name, normalize(key).replace(/\s+/g, '-'), key, now, now]);
-        brand = { id: r.lastRowId, logo_key: null };
-      }
-    }
     if (!st.brand_id) {
       report.brands.linkedStores.push(`${st.slug} → ${key}`);
-      if (apply && brand?.id) await db.run('UPDATE stores SET brand_id = ? WHERE id = ? AND brand_id IS NULL', [brand.id, st.id]);
+      if (brand) linkStmts.push({ sql: 'UPDATE stores SET brand_id = ? WHERE id = ? AND brand_id IS NULL', params: [brand.id, st.id] });
     }
+    if (logoDone.has(key)) continue;
+    logoDone.add(key);
     if (!file) {
       report.brands.noLogo.push(key);
       continue;
@@ -91,10 +100,10 @@ async function main(): Promise<void> {
       if (apply) {
         try {
           wrangler(['r2', 'object', 'put', `${BUCKET}/${r2key}`, '--file', join(LOGO_DIR, file), '--content-type', ct, ...(target === 'local' ? ['--local', '--persist-to', STATE_DIR] : ['--remote'])]);
-          await db.batch([
+          linkStmts.push(
             { sql: 'UPDATE brands SET logo_key = ?, logo_w = ?, logo_h = ?, updated_at = ? WHERE id = ?', params: [r2key, size?.width ?? null, size?.height ?? null, now, brand.id] },
             { sql: 'INSERT INTO media (market, r2_key, mime, bytes, width, height, alt, sha256, purpose, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (r2_key) DO NOTHING', params: ['sk', r2key, ct, buf.length, size?.width ?? null, size?.height ?? null, `${key} logo`, sha, 'logo', 'migrate-from-wp', now] },
-          ]);
+          );
           report.brands.logosUploaded.push(r2key);
         } catch (e) {
           report.brands.errors.push(`${key}: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
@@ -102,6 +111,7 @@ async function main(): Promise<void> {
       } else report.brands.logosUploaded.push(`(dry) ${r2key}`);
     }
   }
+  if (apply && linkStmts.length) await db.batch(linkStmts);
   if (apply) await db.run("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = 'sk' AND key = 'data_version'", [now]);
 
   mkdirSync(join(ROOT, 'tmp'), { recursive: true });

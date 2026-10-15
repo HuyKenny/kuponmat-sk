@@ -59,6 +59,11 @@ export function inline(sql: string, params: Param[] = []): string {
 export class RemoteD1 implements Db {
   constructor(private env: 'staging' | 'production') {}
   private exec(sql: string): Array<{ results: unknown[]; meta?: { changes?: number; last_row_id?: number } }> {
+    // --file returns only a summary; single reads go through --command to get rows back
+    if (/^\s*(SELECT|WITH)\b/i.test(sql) && !sql.trim().replace(/;\s*$/, '').includes(';')) {
+      const out = wrangler(['d1', 'execute', 'DB', '--remote', '--env', this.env, '--json', '--command', sql]);
+      return JSON.parse(out.slice(out.indexOf('[')));
+    }
     const dir = mkdtempSync(join(tmpdir(), 'ksk-'));
     const f = join(dir, 'q.sql');
     writeFileSync(f, sql);

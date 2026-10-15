@@ -46,7 +46,9 @@ export class Http {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), this.opts.timeoutMs ?? 15_000);
       try {
-        const res = await this.transport(url, { ...init, redirect: 'error', signal: ctrl.signal });
+        // Workers fetch supports 'follow' | 'manual' only; redirects are refused below (SSRF: no hop to another host).
+        const res = await this.transport(url, { ...init, redirect: 'manual', signal: ctrl.signal });
+        if (res.status >= 300 && res.status < 400) throw new HttpError(`redirect ${res.status} refused`, res.status, false);
         if (res.status === 429 || res.status >= 500) {
           last = new HttpError(`HTTP ${res.status}`, res.status, true);
           continue;
@@ -57,7 +59,8 @@ export class Http {
         return body;
       } catch (e) {
         if (e instanceof HttpError && !e.retryable) throw e;
-        last = e instanceof HttpError ? e : new HttpError(e instanceof Error && e.name === 'AbortError' ? 'timeout' : 'network error', 0, true);
+        // never include the URL in the message: query strings can carry API keys
+        last = e instanceof HttpError ? e : new HttpError(e instanceof Error && e.name === 'AbortError' ? 'timeout' : `network error (${e instanceof Error ? `${e.name}: ${e.message.replace(/https?:\/\/\S+/g, '<url>').slice(0, 120)}` : 'unknown'})`, 0, true);
       } finally {
         clearTimeout(timer);
       }
