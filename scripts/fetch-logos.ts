@@ -101,11 +101,17 @@ async function main() {
     let source: 'network' | 'cz' | 'site' | null = null;
     if (b.logo_source_url) {
       const r = await get(b.logo_source_url);
-      if (r && valid(r.bytes)) (bytes = r.bytes), (source = 'network');
+      if (r && valid(r.bytes)) {
+        bytes = r.bytes;
+        source = 'network';
+      }
     }
     if (!bytes && czByKey.has(b.root_domain)) {
       const buf = new Uint8Array(readFileSync(join(CZ_DIR, czByKey.get(b.root_domain)!)));
-      if (valid(buf)) (bytes = buf), (source = 'cz');
+      if (valid(buf)) {
+        bytes = buf;
+        source = 'cz';
+      }
     }
     if (!bytes && b.homepage) {
       bytes = await fromSite(b.homepage);
