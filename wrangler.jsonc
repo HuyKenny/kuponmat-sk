@@ -60,7 +60,7 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "kuponmat.sk", "custom_domain": true }],
-      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-production", "database_id": "REPLACE_AT_LAUNCH", "migrations_dir": "migrations" }],
+      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-production", "database_id": "a20dcd4f-f535-4a90-85cb-0b3b00793e4b", "migrations_dir": "migrations" }],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "kuponmat-sk-media" }],
       "services": [{ "binding": "IMPORTER", "service": "kuponmat-sk-import" }],
       "ratelimits": [
