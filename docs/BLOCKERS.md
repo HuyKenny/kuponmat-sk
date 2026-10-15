@@ -32,9 +32,8 @@ Seřazeno podle dopadu. U každého: co chybí, kdo to může udělat, co je hot
   nepřenášejí. Kdo a odkud bude letáky nahrávat (oficiální weby Lidl.sk, Kaufland.sk, Tesco.sk…) — rozhodnutí Kenny.
 - **Kasína:** podporováno (18+, mimo homepage), ale publikovat lze jen se **SK licencí** — žádný SK zdroj bonusů neexistuje
   (spinydnes je CZ).
-- **Hreflang CZ↔SK:** tabulka a admin jsou hotové, vypisují se jen páry „overené obe strany“. kuponmat.cz nesmím upravovat,
-  takže vazba zpět chybí → **hreflang zatím není aktivní**. Na CZ by bylo potřeba přidat `<link rel="alternate" hreflang="sk-SK">`
-  na odpovídající stránky (stejná značka obchodu, stejná kategorie) — to je změna CZ webu, jen se souhlasem.
+- ~~Hreflang CZ↔SK~~ **hotovo 15. 10. 2026:** 85 párů (domů, 51 obchodů, 33 kategorií) ověřeno na obou stranách (`scripts/build-hreflang-pairs.ts` → `export-hreflang-cz.ts` → nasazení `includes/hreflang-sk*.php` na CZ přes `bin/kuponmat-nasad.py` → `verify-hreflang.ts --apply`).
+  Po novém obchodu: znovu spustit pairs → export → nasadit mapu (CZ si při změně mapy samo vyčistí WP Rocket cache) → verify.
 - **IndexNow / Bing / GSC** — po spuštění produkce (Bing/IndexNow z Workeru škrtí, posílat z maliny nebo GitHub Actions).
 
 ## Technická omezení / známé rozdíly
