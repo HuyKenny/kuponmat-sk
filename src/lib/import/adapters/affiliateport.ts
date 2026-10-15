@@ -12,7 +12,8 @@ import { judgeSk } from '../../core/market';
 import { parseDiscount, parseMinOrderEur } from '../../core/money';
 import { parseFeedDate } from '../../core/dates';
 import { plainText } from '../../core/text';
-import type { Adapter, AdapterContext, CampaignDraft, OfferDraft, PageResult } from '../types';
+import type { Adapter, AdapterContext, Approval, CampaignDraft, CatalogEntry, OfferDraft, PageResult } from '../types';
+import { hostOf } from '../../core/text';
 
 const TZ = 'Europe/Prague';
 
@@ -76,12 +77,74 @@ export function apOffer(c: ApCoupon, partnerId: string | undefined): OfferDraft 
   };
 }
 
+interface ScaleoOffer {
+  id: string | number;
+  title?: string;
+  image?: string | null;
+  tracking_link?: string | null;
+  links?: Array<{ url?: string; preview?: string }> | string;
+  geo?: { allowed?: Array<{ code?: string }> } | string;
+  categories?: Array<{ title?: string }> | string;
+  visible_type_selected?: Array<{ availability?: string }> | string;
+}
+
+/** Scaleo returns some arrays as Python-style strings ("[{'id': 1, ...}]"). */
+function pyList(v: unknown): unknown[] {
+  if (Array.isArray(v)) return v;
+  if (typeof v !== 'string' || !v.trim()) return [];
+  try {
+    return JSON.parse(v.replace(/'/g, '"').replace(/\bNone\b/g, 'null').replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false')) as unknown[];
+  } catch {
+    return [];
+  }
+}
+
+export function apCatalogEntry(o: ScaleoOffer): CatalogEntry | { skip: string } {
+  const links = pyList(o.links) as Array<{ url?: string; preview?: string }>;
+  const url = links[0]?.url || links[0]?.preview || '';
+  const host = hostOf(url);
+  const geo = (typeof o.geo === 'object' && o.geo ? o.geo.allowed ?? [] : (pyList(o.geo) as Array<{ code?: string }>)).map((g) => g.code ?? '');
+  const skGeo = geo.includes('SK');
+  if (!url || !(host.endsWith('.sk') || skGeo)) return { skip: 'nie je SK' };
+  const avail = (pyList(o.visible_type_selected) as Array<{ availability?: string }>)[0]?.availability ?? '';
+  const approval: Approval = avail === 'approved' ? 'approved' : avail === 'pending' ? 'pending' : avail === 'rejected' ? 'rejected' : 'not_joined';
+  const name = plainText(o.title ?? host, 160).replace(/\s+(SK|CZ\/SK)$/i, '');
+  const market = judgeSk({ campaignCountry: skGeo ? 'SK' : null, destinationUrl: url, campaignName: o.title });
+  if (market.status === 'rejected') return { skip: `nie je pre SK: ${market.reasons.join('; ')}` };
+  return {
+    campaign: { externalId: String(o.id), name, webUrl: url, country: skGeo ? 'SK' : null, approval, couponAllowed: 'unknown', restrictions: null, trackingUrl: o.tracking_link ?? null, deeplinkTemplate: null },
+    name,
+    homepage: url,
+    logoUrl: o.image ?? null,
+    categories: (pyList(o.categories) as Array<{ title?: string }>).map((c) => c.title ?? '').filter(Boolean),
+    market,
+  };
+}
+
 export const affiliateportAdapter: Adapter = {
   id: 'affiliateport',
   network: 'affiliateport',
-  hosts: ['board.affiliateclub.cz'],
+  hosts: ['board.affiliateclub.cz', 'affiliateport.scaletrk.com'],
   requiredSecrets: [],
   fullListing: true,
+  async fetchCatalog(ctx) {
+    const key = ctx.secrets.AFFILIATEPORT_API_KEY_FULL;
+    if (!key) throw new Error('AffiliatePort: missing AFFILIATEPORT_API_KEY_FULL');
+    const entries: CatalogEntry[] = [];
+    const skipped: Array<{ externalId: string; reason: string }> = [];
+    for (let page = 1; page <= 30; page++) {
+      const r = await ctx.http.json<{ info?: { offers?: ScaleoOffer[] } }>(`https://affiliateport.scaletrk.com/api/v2/affiliate/offers?api-key=${encodeURIComponent(key)}&page=${page}&perPage=100`);
+      const list = r.info?.offers ?? [];
+      for (const o of list) {
+        const e = apCatalogEntry(o);
+        if ('skip' in e) {
+          if (!e.skip.startsWith('nie je SK')) skipped.push({ externalId: String(o.id), reason: e.skip });
+        } else entries.push(e);
+      }
+      if (list.length < 100) break;
+    }
+    return { entries, skipped };
+  },
   async fetchPage(ctx: AdapterContext): Promise<PageResult> {
     const data = await ctx.http.json<ApCoupon[] | { data?: ApCoupon[] }>('https://board.affiliateclub.cz/api/public/coupons', {
       headers: { referer: 'https://kuponmat.sk/', 'user-agent': 'Mozilla/5.0 (compatible; KuponmatSK-import/1.0)' },

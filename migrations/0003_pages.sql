@@ -5,7 +5,7 @@ INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, k
   <section class="km-contact-card">
     <h2>Napíšte nám</h2>
     <dl>
-      <dt>E-mail</dt><dd><a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a></dd>
+      <dt>E-mail</dt><dd><a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a></dd>
       <dt>Web</dt><dd><a href="/">kuponmat.sk</a></dd>
     </dl>
   </section>
@@ -21,7 +21,7 @@ INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, k
   </section>
   <section class="km-contact-card">
     <h2>Pre obchody a partnerov</h2>
-    <p>Chcete opraviť údaj o svojom obchode, aktualizovať ponuku alebo odstrániť logo či obsah? Napíšte na <a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a> a uveďte adresu stránky. Záujem o spoluprácu vítame.</p>
+    <p>Chcete opraviť údaj o svojom obchode, aktualizovať ponuku alebo odstrániť logo či obsah? Napíšte na <a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a> a uveďte adresu stránky. Záujem o spoluprácu vítame.</p>
   </section>
 </div>
 <p class="km-contact-legal">Ako zaobchádzame s údajmi, nájdete v <a href="/ochrana-osobnych-udajov/">Zásadách ochrany osobných údajov</a>, pravidlá používania portálu v <a href="/obchodne-podmienky/">Podmienkach používania</a>.</p>
@@ -48,7 +48,7 @@ INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, k
 <p>5.1. Obsah Portálu (texty, grafika, rozloženie, zdrojový kód) je chránený autorským právom Prevádzkovateľa alebo jeho partnerov.</p>
 <p>5.2. Je zakázané obsah Portálu strojovo sťahovať, kopírovať alebo šíriť na komerčné účely bez predchádzajúceho písomného súhlasu Prevádzkovateľa.</p>
 <p>5.3. Názvy, logá a ochranné známky obchodov patria ich vlastníkom a na Portáli slúžia len na identifikáciu obchodu, ktorého ponuky opisujeme. Zobrazenie loga neznamená, že obchod Portál schvaľuje alebo s ním spolupracuje.</p>
-<p>5.4. Ak ste vlastníkom obchodu či značky a chcete údaje upraviť alebo odstrániť, napíšte na <a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a>; obsah bez zbytočného odkladu opravíme alebo odstránime.</p>
+<p>5.4. Ak ste vlastníkom obchodu či značky a chcete údaje upraviť alebo odstrániť, napíšte na <a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a>; obsah bez zbytočného odkladu opravíme alebo odstránime.</p>
 <h2 id="affiliate">6. Provízny (affiliate) systém</h2>
 <p>6.1. Portál využíva affiliate marketing. Ak Používateľ klikne na odkaz alebo kupón na Portáli a následne v obchode nakúpi, Prevádzkovateľ môže z nákupu dostať províziu. Upozorňujeme na to v pätičke Portálu a odkazy sú označené ako sponzorované.</p>
 <p>6.2. Cena, ktorú Používateľ platí, sa tým nemení.</p>
@@ -58,11 +58,11 @@ INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, k
 <h2 id="zaver">8. Záverečné ustanovenia</h2>
 <p>8.1. Prevádzkovateľ môže tieto podmienky kedykoľvek zmeniť. Nové znenie je účinné dňom zverejnenia na Portáli.</p>
 <p>8.2. Právne vzťahy medzi Prevádzkovateľom a Používateľom sa riadia právnym poriadkom Českej republiky; tým nie sú dotknuté kogentné ustanovenia na ochranu spotrebiteľa podľa práva štátu, v ktorom má Používateľ obvyklý pobyt.</p>
-<p>8.3. Otázky k týmto podmienkam posielajte na <a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a>.</p>
+<p>8.3. Otázky k týmto podmienkam posielajte na <a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a>.</p>
 ', NULL, 'Podmienky používania portálu Kuponmat.sk: povaha služby, zodpovednosť za kupóny a affiliate odkazy.', 'legal', 0, 'published', unixepoch(), unixepoch()) ON CONFLICT (market, slug) DO NOTHING;
 INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, kind, noindex, status, created_at, updated_at) VALUES ('sk', 'ochrana-osobnych-udajov', 'Ochrana osobných údajov', '<p>Ochrana vášho súkromia je pre nás dôležitá. Tieto zásady vysvetľujú, aké osobné údaje pri používaní portálu Kuponmat.sk spracúvame, prečo, ako dlho a aké máte práva podľa nariadenia GDPR.</p>
 <h2 id="spravca">1. Kto je prevádzkovateľom (správcom) údajov?</h2>
-<p>Ha Duy Huy, Bartákova 36, 140 00 Praha 4, Česká republika, IČO: 07876823. E-mail pre ochranu údajov: <a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a>.</p>
+<p>Ha Duy Huy, Bartákova 36, 140 00 Praha 4, Česká republika, IČO: 07876823. E-mail pre ochranu údajov: <a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a>.</p>
 <h2 id="ucely">2. Aké údaje spracúvame a prečo?</h2>
 <p>Sme kupónový portál a nepredávame tovar, preto spracúvame len minimum údajov potrebných na prevádzku webu a komunikáciu s vami. Na webe nemáte účet a nemusíte sa registrovať.</p>
 <h3>A. Komunikácia (e-mail)</h3>
@@ -80,7 +80,7 @@ INSERT INTO pages (market, slug, title, body_html, seo_title, seo_description, k
 <h2 id="doba">5. Ako dlho údaje uchovávame?</h2>
 <p>E-maily mažeme spravidla do 6 mesiacov po vybavení. Denné súčty preklikov uchovávame najviac 14 mesiacov. Technické záznamy Cloudflare sa uchovávajú podľa nastavení služby, spravidla niekoľko dní.</p>
 <h2 id="prava">6. Vaše práva</h2>
-<p>Na <a href="mailto:info@kuponmat.cz">info@kuponmat.cz</a> môžete požiadať o prístup k údajom, opravu, vymazanie, obmedzenie spracúvania, prenosnosť, a môžete namietať proti spracúvaniu z oprávneného záujmu. Sťažnosť môžete podať na Úrad pre ochranu osobních údajů (Pplk. Sochora 27, 170 00 Praha 7, www.uoou.cz), ktorý je príslušný podľa sídla prevádzkovateľa, alebo na Úrad na ochranu osobných údajov Slovenskej republiky (Hraničná 12, 820 07 Bratislava, dataprotection.gov.sk).</p>
+<p>Na <a href="mailto:info@kuponmat.sk">info@kuponmat.sk</a> môžete požiadať o prístup k údajom, opravu, vymazanie, obmedzenie spracúvania, prenosnosť, a môžete namietať proti spracúvaniu z oprávneného záujmu. Sťažnosť môžete podať na Úrad pre ochranu osobních údajů (Pplk. Sochora 27, 170 00 Praha 7, www.uoou.cz), ktorý je príslušný podľa sídla prevádzkovateľa, alebo na Úrad na ochranu osobných údajov Slovenskej republiky (Hraničná 12, 820 07 Bratislava, dataprotection.gov.sk).</p>
 <h2 id="zmeny">7. Zmeny zásad</h2>
 <p>Zásady môžeme aktualizovať pri zmene predpisov alebo funkcií webu. Aktuálne znenie je vždy na tejto stránke.</p>
 ', NULL, 'Aké údaje Kuponmat.sk spracúva, prečo a aké máte práva podľa GDPR.', 'legal', 0, 'published', unixepoch(), unixepoch()) ON CONFLICT (market, slug) DO NOTHING;

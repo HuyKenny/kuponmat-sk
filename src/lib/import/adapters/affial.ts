@@ -10,7 +10,7 @@ import { parseDiscount, parseMinOrderEur } from '../../core/money';
 import { parseFeedDate } from '../../core/dates';
 import { plainText } from '../../core/text';
 import { isSafeOutboundUrl } from '../../core/affiliate';
-import type { Adapter, AdapterContext, CampaignDraft, OfferDraft, PageResult } from '../types';
+import type { Adapter, AdapterContext, CampaignDraft, CatalogEntry, OfferDraft, PageResult } from '../types';
 import { xmlRecords } from './util';
 
 const TZ = 'Europe/Prague';
@@ -71,6 +71,34 @@ export const affialAdapter: Adapter = {
   hosts: ['www.affial.com'],
   requiredSecrets: [],
   fullListing: true,
+  /** The feed names the shop of every SK coupon; no approval info and no a_bid → stays in review. */
+  async fetchCatalog(ctx) {
+    const xml = await ctx.http.text('https://www.affial.com/kupony_feed.xml');
+    if (!/<coupons[\s>]/.test(xml)) throw new Error('Affial: unexpected response');
+    const seen = new Map<string, CatalogEntry>();
+    const skipped: Array<{ externalId: string; reason: string }> = [];
+    for (const c of xmlRecords(xml, 'coupon')) {
+      if ((c.locale ?? '').toLowerCase() !== 'sk' || !c.url || !c.offerName) continue;
+      const market = judgeSk({ locale: 'sk', destinationUrl: c.url, campaignName: c.offerName });
+      if (market.status === 'rejected') {
+        skipped.push({ externalId: c.id ?? '', reason: `nie je pre SK: ${market.reasons.join('; ')}` });
+        continue;
+      }
+      const key = c.offerName.toLowerCase().trim();
+      if (seen.has(key)) continue;
+      let tracking: string | null = null;
+      if (ctx.secrets.AFFIAL_AID && isSafeOutboundUrl(c.url)) {
+        const u = new URL(c.url);
+        u.searchParams.set('a_aid', ctx.secrets.AFFIAL_AID);
+        tracking = u.toString();
+      }
+      seen.set(key, {
+        campaign: { externalId: key, name: plainText(c.offerName, 200), webUrl: c.url, country: null, approval: 'unknown', couponAllowed: 'unknown', restrictions: null, trackingUrl: tracking, deeplinkTemplate: null },
+        name: plainText(c.offerName, 200), homepage: c.url, logoUrl: c.img || null, categories: [], market,
+      });
+    }
+    return { entries: [...seen.values()], skipped };
+  },
   async fetchPage(ctx: AdapterContext): Promise<PageResult> {
     const xml = await ctx.http.text('https://www.affial.com/kupony_feed.xml');
     if (!/<coupons[\s>]/.test(xml)) throw new Error('Affial: unexpected response');

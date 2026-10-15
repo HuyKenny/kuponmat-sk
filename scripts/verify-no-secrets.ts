@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const ROOT = new URL('../', import.meta.url).pathname;
 const CRED_DIR = '/home/kenny/ai/credentials';
 const FILES = ['.kuponmat-credentials.env', '.affial-credentials.env', '.kuponmat-sk-credentials.env', '.cloudflare-credentials.env', '.pixuvo-credentials.env'];
-const NON_SECRET = new Set(['CF_ACCOUNT_ID', 'CF_ZONE_ID', 'CF_EMAIL', 'CF_WORKERS_SUBDOMAIN', 'D1_STAGING_NAME', 'D1_STAGING_ID', 'R2_STAGING_BUCKET', 'ACCESS_TEAM_DOMAIN', 'WP_URL', 'WP_USER', 'FTP_HOST', 'FTP_PORT', 'FTP_USER', 'KM_IMPORT_URL', 'AFFIAL_SHEET_ID', 'EHUB_PUBLISHER_ID', 'CJ_WEBSITE_ID', 'CJ_WEBSITE_ID_SK', 'D1_PRODUCTION_ID']);
+const NON_SECRET = new Set(['CF_ACCOUNT_ID', 'CF_ZONE_ID', 'CF_EMAIL', 'CF_WORKERS_SUBDOMAIN', 'D1_STAGING_NAME', 'D1_STAGING_ID', 'R2_STAGING_BUCKET', 'ACCESS_TEAM_DOMAIN', 'WP_URL', 'WP_USER', 'FTP_HOST', 'FTP_PORT', 'FTP_USER', 'KM_IMPORT_URL', 'AFFIAL_SHEET_ID', 'EHUB_PUBLISHER_ID', 'CJ_WEBSITE_ID', 'CJ_WEBSITE_ID_SK', 'ESPOLUPRACE_NETWORK_ID', 'D1_PRODUCTION_ID']);
 
 const secrets: Array<{ name: string; value: string }> = [];
 for (const f of FILES) {

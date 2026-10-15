@@ -28,7 +28,8 @@
     "types": "wrangler types --env-interface CloudflareEnv",
     "test:e2e:setup": "bash scripts/e2e-setup.sh",
     "measure": "tsx scripts/measure.ts",
-    "visual:compare": "tsx scripts/visual-compare.ts"
+    "visual:compare": "tsx scripts/visual-compare.ts",
+    "fetch:logos": "tsx scripts/fetch-logos.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.3.4",

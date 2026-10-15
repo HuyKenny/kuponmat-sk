@@ -53,6 +53,16 @@ export interface PageResult {
   nextCursor: string | null;
 }
 
+/** One shop of a network catalog (no coupon needed). */
+export interface CatalogEntry {
+  campaign: CampaignDraft;
+  name: string;
+  homepage: string;
+  logoUrl: string | null;
+  categories: string[];
+  market: MarketVerdict;
+}
+
 export interface Adapter {
   id: string;
   network: string;
@@ -66,4 +76,6 @@ export interface Adapter {
    */
   fullListing: boolean;
   fetchPage(ctx: AdapterContext, cursor: string | null): Promise<PageResult>;
+  /** All SK shops of the network (approved or not); optional — networks without a campaign list return nothing. */
+  fetchCatalog?(ctx: AdapterContext): Promise<{ entries: CatalogEntry[]; skipped: Array<{ externalId: string; reason: string }> }>;
 }

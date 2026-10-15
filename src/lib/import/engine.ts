@@ -15,6 +15,7 @@ import { fnv1a, hostOf, normalize, slugify } from '../core/text';
 import { ADAPTERS } from './adapters';
 import { Http, type Transport } from './http';
 import type { Adapter, CampaignDraft, OfferDraft } from './types';
+import { restrictedReason } from '../core/restricted';
 
 export interface RunOptions {
   sourceId: string;
@@ -48,6 +49,7 @@ export interface RunReport {
 }
 
 interface SourceRow {
+  kind?: string;
   id: string;
   network_id: string;
   account_id: number;
@@ -135,6 +137,7 @@ export async function runImport(db: Db, opts: RunOptions): Promise<RunReport> {
   if (!adapter) return { ...report, status: 'failed', message: `no adapter for ${source.network_id}` };
   const missing = adapter.requiredSecrets.filter((s) => !opts.secrets[s]);
   if (missing.length) return { ...report, status: 'failed', message: `missing secrets: ${missing.join(', ')}` };
+  if (source.kind === 'catalog') return runCatalog(db, source, adapter, opts);
 
   // Lease lock (atomic compare-and-set).
   const t0 = now();
@@ -432,4 +435,120 @@ async function processPage(db: Db, source: SourceRow, adapter: Adapter, offers: 
 export async function dueSources(db: Db, market: string, now: number): Promise<string[]> {
   const rows = await db.all<{ id: string }>('SELECT id FROM import_sources WHERE market = ? AND enabled = 1 AND (next_run_at <= ? OR current_run_id IS NOT NULL) ORDER BY next_run_at LIMIT 5', [market, now]);
   return rows.map((r) => r.id);
+}
+
+/**
+ * Catalog run: every SK shop of a network becomes a campaign + store (+ brand with a logo source), coupons or not.
+ * Published only when the campaign is approved, has a tracking link, is a confirmed SK shop and is not
+ * adult/gambling/dating; everything else waits in review. Stores are never removed by absence.
+ * All reads happen up front and writes go in batches (bounded number of D1 calls).
+ */
+async function runCatalog(db: Db, source: SourceRow, adapter: Adapter, opts: RunOptions): Promise<RunReport> {
+  const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
+  const t0 = now();
+  const report: RunReport = { status: 'success', runId: null, complete: false, pages: 1, fetched: 0, inserted: 0, updated: 0, unchanged: 0, skipped: 0, toReview: 0, deactivated: 0, errors: [], message: '' };
+  if (!adapter.fetchCatalog) return { ...report, status: 'success', message: 'adapter has no catalog' };
+  const lock = await db.run('UPDATE import_sources SET lock_owner = ?, lock_until = ? WHERE id = ? AND (lock_until IS NULL OR lock_until < ? OR lock_owner = ?)', [opts.owner, t0 + (opts.lockSeconds ?? 600), source.id, t0, opts.owner]);
+  if (lock.changes === 0) return { ...report, status: 'locked', message: 'locked' };
+  const write = !opts.dryRun;
+  let runId: number | null = null;
+  try {
+    if (write) runId = (await db.run('INSERT INTO import_runs (source_id, market, trigger, triggered_by, dry_run, status, started_at) VALUES (?, ?, ?, ?, 0, ?, ?)', [source.id, source.market, opts.trigger, opts.actor ?? null, 'running', t0])).lastRowId;
+    report.runId = runId;
+    const http = new Http(opts.transport, { allowedHosts: adapter.hosts, timeoutMs: 20_000, retries: 2, backoffMs: 800, ...(opts.sleep ? { sleep: opts.sleep } : {}) });
+    const { entries, skipped } = await adapter.fetchCatalog({ http, secrets: opts.secrets, now: t0 });
+    report.fetched = entries.length + skipped.length;
+    report.skipped = skipped.length;
+
+    const camps = new Map((await db.all<CampaignRow>('SELECT id, external_id, approval_status, coupon_allowed, store_id, locked_fields, deeplink_template FROM campaigns WHERE network_id = ? AND account_id = ? AND market = ?', [source.network_id, source.account_id, source.market])).map((c) => [c.external_id, c]));
+    const stores = new Map((await db.all<StoreRow & { slug: string }>('SELECT id, slug, status, domain, locked_fields FROM stores WHERE market = ?', [source.market])).map((x) => [x.domain ?? `#${x.id}`, x]));
+    const slugs = new Set([...stores.values()].map((x) => x.slug));
+    const brands = new Map((await db.all<{ root_domain: string; logo_key: string | null }>('SELECT root_domain, logo_key FROM brands')).map((b) => [b.root_domain, b]));
+    const stmts: Array<{ sql: string; params: Param[] }> = [];
+
+    for (const e of entries) {
+      const host = hostOf(e.homepage);
+      if (!host) continue;
+      const ex = camps.get(e.campaign.externalId);
+      const lk = ex ? locked(ex.locked_fields) : new Set<string>();
+      const approval = ex && (lk.has('approval_status') || e.campaign.approval === 'unknown') ? ex.approval_status : e.campaign.approval;
+      const couponAllowed = ex && (lk.has('coupon_allowed') || e.campaign.couponAllowed === 'unknown') ? ex.coupon_allowed : e.campaign.couponAllowed;
+      const link = e.campaign.trackingUrl ? 'affiliate' : 'missing';
+      const restricted = restrictedReason(e.name, host, e.categories);
+      const publishable = !restricted && decidePublish({ market: e.market.status, approval, couponAllowed, linkStatus: link, endsAt: null, now: t0 }) === 'published';
+      if (!publishable) report.toReview++;
+
+      // campaign
+      if (!ex) {
+        const c = e.campaign;
+        stmts.push({ sql: 'INSERT INTO campaigns (network_id, account_id, market, external_id, name, web_url, country, approval_status, coupon_allowed, restrictions_text, tracking_url, deeplink_template, fetched_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (network_id, account_id, market, external_id) DO NOTHING', params: [source.network_id, source.account_id, source.market, c.externalId, c.name, c.webUrl, c.country, c.approval, c.couponAllowed, c.restrictions, c.trackingUrl, c.deeplinkTemplate, t0, t0] });
+        report.inserted++;
+      } else {
+        const sets = ['fetched_at = ?'];
+        const params: Param[] = [t0];
+        const put = (col: string, v: Param) => { if (!lk.has(col)) { sets.push(`${col} = ?`); params.push(v); } };
+        put('name', e.campaign.name); put('web_url', e.campaign.webUrl); put('country', e.campaign.country); put('restrictions_text', e.campaign.restrictions);
+        if (e.campaign.approval !== 'unknown') put('approval_status', e.campaign.approval);
+        if (e.campaign.couponAllowed !== 'unknown') put('coupon_allowed', e.campaign.couponAllowed);
+        if (e.campaign.trackingUrl) put('tracking_url', e.campaign.trackingUrl);
+        if (e.campaign.deeplinkTemplate) put('deeplink_template', e.campaign.deeplinkTemplate);
+        stmts.push({ sql: `UPDATE campaigns SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`, params: [...params, t0, ex.id] });
+        report.updated++;
+      }
+
+      // store (match by domain)
+      const st = stores.get(host);
+      if (!st) {
+        const name = storeNameFrom(e.campaign, host);
+        let slug = slugify(name);
+        if (slugs.has(slug)) slug = `${slug}-${slugify(host).slice(0, 20)}`;
+        slugs.add(slug);
+        stores.set(host, { id: -1, slug, status: publishable ? 'published' : 'review', domain: host, locked_fields: '[]' });
+        stmts.push({ sql: `INSERT INTO stores (market, slug, name, domain, homepage_url, status, restricted_reason, search_norm, created_at, updated_at, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (market, slug) DO NOTHING`, params: [source.market, slug, name, host, e.homepage, publishable ? 'published' : 'review', restricted, normalize(name), t0, t0, publishable ? t0 : null] });
+        report.inserted++;
+      } else if (publishable && (st.status === 'review' || st.status === 'draft') && !locked(st.locked_fields).has('status')) {
+        st.status = 'published';
+        stmts.push({ sql: "UPDATE stores SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE market = ? AND domain = ?", params: [t0, t0, source.market, host] });
+        report.updated++;
+      }
+      stmts.push({ sql: 'UPDATE stores SET restricted_reason = ?, homepage_url = COALESCE(homepage_url, ?) WHERE market = ? AND domain = ?', params: [restricted, e.homepage, source.market, host] });
+      stmts.push({ sql: 'UPDATE campaigns SET store_id = (SELECT id FROM stores WHERE market = ? AND domain = ?) WHERE network_id = ? AND account_id = ? AND market = ? AND external_id = ? AND store_id IS NULL', params: [source.market, host, source.network_id, source.account_id, source.market, e.campaign.externalId] });
+
+      // brand + logo source
+      const key = host.replace(/\.[a-z]{2,4}$/, '').split('.').pop() ?? host;
+      if (key) {
+        if (!brands.has(key)) {
+          brands.set(key, { root_domain: key, logo_key: null });
+          stmts.push({ sql: 'INSERT OR IGNORE INTO brands (name, slug, root_domain, created_at, updated_at) VALUES (?,?,?,?,?)', params: [e.name.replace(/\.(sk|cz|com|eu)$/i, ''), slugify(key), key, t0, t0] });
+        }
+        if (e.logoUrl && !brands.get(key)!.logo_key) stmts.push({ sql: 'UPDATE brands SET logo_source_url = COALESCE(logo_source_url, ?) WHERE root_domain = ? AND logo_key IS NULL', params: [e.logoUrl, key] });
+        stmts.push({ sql: 'UPDATE stores SET brand_id = (SELECT id FROM brands WHERE root_domain = ?) WHERE market = ? AND domain = ? AND brand_id IS NULL', params: [key, source.market, host] });
+      }
+    }
+    if (write) {
+      for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
+      const errs = skipped.slice(0, 80).map((x) => ({ sql: 'INSERT INTO import_errors (run_id, source_id, at, level, external_id, message) VALUES (?, ?, ?, ?, ?, ?)', params: [runId, source.id, now(), 'warn', x.externalId, x.reason.slice(0, 300)] as Param[] }));
+      await db.batch([
+        ...errs,
+        { sql: "UPDATE import_runs SET status = 'success', complete = 0, finished_at = ?, pages = 1, fetched = ?, inserted = ?, updated = ?, skipped = ?, to_review = ?, message = 'catalog' WHERE id = ?", params: [now(), report.fetched, report.inserted, report.updated, report.skipped, report.toReview, runId] },
+        { sql: 'UPDATE import_sources SET lock_owner = NULL, lock_until = NULL, last_error = NULL, last_success_at = ?, next_run_at = ? WHERE id = ?', params: [now(), now() + source.interval_min * 60, source.id] },
+        { sql: "UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = ? AND key = 'data_version'", params: [now(), source.market] },
+      ]);
+    }
+    return report;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    report.status = 'failed';
+    report.errors.push(msg);
+    report.message = msg;
+    if (write && runId !== null) {
+      await db.batch([
+        { sql: "UPDATE import_runs SET status = 'failed', finished_at = ?, errors = 1, message = ? WHERE id = ?", params: [now(), msg.slice(0, 500), runId] },
+        { sql: 'UPDATE import_sources SET lock_owner = NULL, lock_until = NULL, last_error = ?, next_run_at = ? WHERE id = ?', params: [msg.slice(0, 500), now() + 1800, source.id] },
+      ]);
+    }
+    return report;
+  } finally {
+    if (opts.dryRun) await db.run('UPDATE import_sources SET lock_owner = NULL, lock_until = NULL WHERE id = ? AND lock_owner = ?', [source.id, opts.owner]);
+  }
 }
