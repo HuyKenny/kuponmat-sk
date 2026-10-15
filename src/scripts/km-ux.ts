@@ -108,7 +108,7 @@ function initAutocomplete(): void {
         ctrl?.abort();
         ctrl = new AbortController();
         fetch(`/api/search/?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
-          .then((r) => (r.ok ? r.json() : { items: [] }))
+          .then((r) => (r.ok ? (r.json() as Promise<{ items?: Array<{ name: string; url: string; logo: string | null; count: number }> }>) : { items: [] }))
           .then((d: { items?: Array<{ name: string; url: string; logo: string | null; count: number }> }) => {
             if (input.value.trim() === q) render(d.items ?? []);
           })
@@ -214,7 +214,8 @@ async function openModal(id: number): Promise<void> {
       a.textContent = dt;
       const b = document.createElement('dd');
       b.textContent = dd;
-      meta.append(a, b);
+      meta.appendChild(a);
+      meta.appendChild(b);
     };
     add(SK.validity, o.validity);
     add(SK.minOrder, o.minOrder);

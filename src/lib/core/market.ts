@@ -5,13 +5,13 @@
 import { hostOf, normalize, tldOf } from './text';
 
 export interface MarketHints {
-  campaignCountry?: string | null;      // network campaign country ('SK', 'CZ', 'other')
-  targetedCountries?: string[] | null;  // CJ targeted-countries
-  locale?: string | null;               // feed locale/lang ('sk', 'cs')
-  destinationUrl?: string | null;       // plain shop URL the offer leads to
-  campaignName?: string | null;
-  text?: string | null;                 // title + description
-  currency?: string | null;             // currency detected in the discount
+  campaignCountry?: string | null | undefined;      // network campaign country ('SK', 'CZ', 'other')
+  targetedCountries?: string[] | null | undefined;  // CJ targeted-countries
+  locale?: string | null | undefined;               // feed locale/lang ('sk', 'cs')
+  destinationUrl?: string | null | undefined;       // plain shop URL the offer leads to
+  campaignName?: string | null | undefined;
+  text?: string | null | undefined;                 // title + description
+  currency?: string | null | undefined;             // currency detected in the discount
 }
 
 export interface MarketVerdict { status: 'confirmed' | 'unclear' | 'rejected'; reasons: string[] }

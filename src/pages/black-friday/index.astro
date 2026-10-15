@@ -1,0 +1,43 @@
+---
+/** Evergreen Black Friday hub (port of page-tpl_blackfriday.php + bf-status.php): computed dates, stores with offers, editor notes. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import { t } from '../../i18n/sk';
+import { popularStores, site } from '../../lib/server/site';
+import { partsInTz } from '../../lib/core/dates';
+
+const s = site();
+const p = partsInTz(s.now * 1000, 'Europe/Bratislava');
+/** Black Friday = Friday after the fourth Thursday of November. */
+function bf(year: number): Date {
+  const nov1 = new Date(Date.UTC(year, 10, 1));
+  const firstThu = 1 + ((4 - nov1.getUTCDay() + 7) % 7);
+  return new Date(Date.UTC(year, 10, firstThu + 21 + 1));
+}
+let year = p.y;
+if (Date.UTC(p.y, p.m - 1, p.d) > bf(p.y).getTime() + 3 * 86_400_000) year++;
+const day = bf(year);
+const cyber = new Date(day.getTime() + 3 * 86_400_000);
+const fmt = (d: Date) => `${d.getUTCDate()}. ${d.getUTCMonth() + 1}. ${d.getUTCFullYear()}`;
+const notes = await s.repo.settingJson<Record<string, string>>('bf_status_json', {});
+const stores = await popularStores(s, 40, false);
+const faq = [
+  { q: `Kedy je Black Friday ${year}?`, a: `Black Friday ${year} pripadá na piatok ${fmt(day)}. Cyber Monday nasleduje v pondelok ${fmt(cyber)}.` },
+  { q: 'Začínajú obchody so zľavami skôr?', a: 'Mnohé e-shopy spúšťajú akcie už niekoľko dní alebo týždňov pred samotným piatkom. Konkrétne termíny uvádzame pri obchodoch, keď ich obchod zverejní.' },
+  { q: 'Platia kupóny aj počas Black Friday?', a: 'Záleží na podmienkach obchodu. Niektoré kódy sa nedajú kombinovať s inými zľavami — pred nákupom si podmienky overte v košíku.' },
+];
+---
+<Base title={`${t.bf.h1(year)}: termín a obchody${t.seo.suffix}`} description={`Black Friday ${year} je ${fmt(day)}. Prehľad slovenských e-shopov s aktuálnymi kupónmi a akciami.`} pageType="bf">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[t.bf.title(year), '']]} />
+    <div class="km-store-header"><div class="km-store-header-info"><h1>{t.bf.h1(year)}</h1><p class="km-store-intro">{t.bf.date(fmt(day))}. {t.bf.cyber(fmt(cyber))}.</p><p class="km-store-intro">{t.bf.intro}</p></div></div>
+    {stores.length > 0 && (
+      <section class="km-section">
+        <h2>{t.bf.stores}</h2>
+        <div class="km-cat-stores-list">{stores.map((st) => <a class="km-cat-store-chip" href={`/obchod/${st.slug}/`}>{st.name}{notes[String(st.id)] ? ` — ${notes[String(st.id)]}` : ''}</a>)}</div>
+      </section>
+    )}
+    <section class="km-store-faq"><h2>Časté otázky o Black Friday</h2><Faq items={faq} /></section>
+  </div></main>
+</Base>
