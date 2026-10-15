@@ -112,7 +112,7 @@ describe('import engine', () => {
     expect(ap.length).toBeGreaterThan(0);
     expect(ap.every((o) => o.publish_status === 'review')).toBe(true);
     // CJ: CZ-only targeted links are skipped
-    await runImport(db, opts('cj-sk', [[/promotion-type=coupon/, () => ok(fx('cj-coupon.xml'), 'text/xml')], [/promotion-type=free/, () => ok(fx('cj-empty.xml'), 'text/xml')]]));
+    await runImport(db, opts('cj-sk', [[/promotion-type=coupon/, () => ok(fx('cj-coupon.xml'), 'text/xml')], [/promotion-type=(free|sale|seasonal)/, () => ok(fx('cj-empty.xml'), 'text/xml')]]));
     const cj = await db.all<{ raw_json: string; publish_status: string; market_status: string }>("SELECT raw_json, publish_status, market_status FROM offers WHERE network_id = 'cj'");
     expect(cj.length).toBeGreaterThan(0);
     for (const o of cj) expect(JSON.parse(o.raw_json)['targeted-countries']).toMatch(/SK/);
@@ -132,7 +132,7 @@ describe('import engine', () => {
   it('runs are locked against concurrency and resume after interruption', async () => {
     const db = migratedDb();
     await db.run("UPDATE import_sources SET lock_owner = 'other', lock_until = ? WHERE id = 'cj-sk'", [NOW + 300]);
-    const routes: Routes = [[/promotion-type=coupon/, () => ok(fx('cj-coupon.xml'), 'text/xml')], [/promotion-type=free/, () => ok(fx('cj-empty.xml'), 'text/xml')]];
+    const routes: Routes = [[/promotion-type=coupon/, () => ok(fx('cj-coupon.xml'), 'text/xml')], [/promotion-type=(free|sale|seasonal)/, () => ok(fx('cj-empty.xml'), 'text/xml')]];
     const locked = await runImport(db, opts('cj-sk', routes));
     expect(locked.status).toBe('locked');
     await db.run("UPDATE import_sources SET lock_owner = NULL, lock_until = NULL WHERE id = 'cj-sk'");
@@ -140,11 +140,12 @@ describe('import engine', () => {
     expect(first.status).toBe('in_progress');
     const src = (await db.first<{ cursor_json: string; current_run_id: number }>("SELECT cursor_json, current_run_id FROM import_sources WHERE id = 'cj-sk'"))!;
     expect(JSON.parse(src.cursor_json).cursor).toBe('1:1');
-    const second = await runImport(db, opts('cj-sk', routes, { maxPages: 1, owner: 'another-invocation' }));
-    expect(second.status).toBe('success');
-    expect(second.runId).toBe(src.current_run_id);
-    const run = (await db.first<{ pages: number; status: string }>('SELECT pages, status FROM import_runs WHERE id = ?', [second.runId]))!;
-    expect(run.pages).toBe(2);
+    let last = await runImport(db, opts('cj-sk', routes, { maxPages: 1, owner: 'another-invocation' }));
+    for (let i = 0; i < 5 && last.status === 'in_progress'; i++) last = await runImport(db, opts('cj-sk', routes, { maxPages: 1, owner: `inv-${i}` }));
+    expect(last.status).toBe('success');
+    expect(last.runId).toBe(src.current_run_id);
+    const run = (await db.first<{ pages: number; status: string }>('SELECT pages, status FROM import_runs WHERE id = ?', [last.runId]))!;
+    expect(run.pages).toBe(4); // coupon, free shipping, sale/discount, seasonal link — one page per invocation
     expect(run.status).toBe('success');
   });
 

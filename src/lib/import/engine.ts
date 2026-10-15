@@ -16,6 +16,7 @@ import { ADAPTERS } from './adapters';
 import { Http, type Transport } from './http';
 import type { Adapter, CampaignDraft, OfferDraft } from './types';
 import { restrictedReason } from '../core/restricted';
+import { displayName } from '../core/store-name';
 
 export interface RunOptions {
   sourceId: string;
@@ -112,15 +113,7 @@ export function decidePublish(d: { market: string; approval: string; couponAllow
 
 /** Store display name from the campaign: prefer a domain-looking token ("Footshop.sk"), drop country tags. */
 export function storeNameFrom(camp: CampaignDraft, targetHost: string): string {
-  const dom = /([\p{L}\d-]+\.(sk|com|eu))\b/iu.exec(camp.name);
-  if (dom) return dom[1]![0]!.toUpperCase() + dom[1]!.slice(1);
-  const cleaned = camp.name
-    .replace(/\s*\((pôvodn|eu|cz|sk)[^)]*\)/gi, '')
-    .replace(/\s+(CZ\s*[/&]\s*SK|SK\s*[/&]\s*CZ|CZ\s+SK|CZ\/SK\/[A-Z/]+|Europe|EU)\b.*$/i, '')
-    .replace(/\s+-\s+.*$/, '')
-    .trim();
-  if (cleaned) return cleaned;
-  return targetHost || camp.externalId;
+  return displayName(camp.name || targetHost || camp.externalId, targetHost);
 }
 
 function sqlIn(n: number): string {

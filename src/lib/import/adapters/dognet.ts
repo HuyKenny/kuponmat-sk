@@ -43,7 +43,8 @@ function destOf(url: string | null | undefined): string | null {
 export function dognetOffer(c: DognetCoupon): OfferDraft | { skip: string } {
   const text = plainText(c.description ?? '', 1500);
   if (!text) return { skip: 'chýba text ponuky' };
-  const countries = (c.countries ?? []).map((x) => (typeof x === 'string' ? x : x.code ?? '')).filter(Boolean);
+  const rawCountries = Array.isArray(c.countries) ? c.countries : c.countries && typeof c.countries === 'object' ? Object.values(c.countries as Record<string, unknown>) : typeof c.countries === 'string' ? [c.countries] : [];
+  const countries = rawCountries.map((x) => (typeof x === 'string' ? x : (x as { code?: string } | null)?.code ?? '')).filter(Boolean);
   const dest = destOf(c.url) ?? c.campaign?.url ?? null;
   const market = judgeSk({ targetedCountries: countries.length ? countries : null, destinationUrl: dest, campaignName: c.campaign?.name, text, currency: parseDiscount(text)?.currency ?? null });
   if (market.status === 'rejected') return { skip: `nie je pre SK: ${market.reasons.join('; ')}` };

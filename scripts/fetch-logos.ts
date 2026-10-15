@@ -20,6 +20,8 @@ const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 const onlyPublished = argv.includes('--only-published');
+// --manual domainkey=/path/logo.png (repeatable): an editor-supplied file wins over every automatic source
+const manual = new Map(argv.flatMap((a, i) => (argv[i - 1] === '--manual' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] as [string, string]] : [])));
 const BUCKET = target === 'local' ? 'kuponmat-sk-media-local' : target === 'staging' ? 'kuponmat-sk-media-staging' : 'kuponmat-sk-media';
 const CZ_DIR = '/home/kenny/ai/backups/kuponmat-logos-pred-trim-2026-10-12';
 const UA = 'Mozilla/5.0 (compatible; KuponmatSK-logo/1.0; +https://kuponmat.sk/)';
@@ -90,6 +92,19 @@ async function putRemote(key: string, bytes: Uint8Array, contentType: string): P
   if (!res.ok) throw new Error(`R2 PUT ${key}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
 }
 
+/** Last resorts: icon services (Google s2 favicons, DuckDuckGo). Only ≥ 64 px — a blurry 16 px icon is worse than an initial. */
+async function fromIconServices(domain: string): Promise<Uint8Array | null> {
+  const urls = [`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`, `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`];
+  for (const u of urls) {
+    const r = await get(u);
+    if (!r) continue;
+    const kind = sniffImage(r.bytes);
+    const d = kind ? imageDimensions(r.bytes, kind) : null;
+    if (kind && d && d.width >= 64 && d.height >= 64 && r.bytes.length <= MAX) return r.bytes;
+  }
+  return null;
+}
+
 async function main() {
   const db = openTarget(target);
   const now = Math.floor(Date.now() / 1000);
@@ -104,13 +119,20 @@ async function main() {
     const m = /^(.+?)-(cz|com|eu|sk|net|de|at)\.(png|jpe?g|webp|gif)$/i.exec(f);
     if (m && !czByKey.has(m[1]!)) czByKey.set(m[1]!, f);
   }
-  const report = { target, apply, brands: rows.length, bySource: { network: 0, cz: 0, site: 0 }, missing: [] as string[] };
+  const report = { target, apply, brands: rows.length, bySource: { network: 0, cz: 0, site: 0, icon: 0 }, missing: [] as string[] };
   const tmp = mkdtempSync(join(tmpdir(), 'ksk-logo-'));
   const stmts: Array<{ sql: string; params: Array<string | number | null> }> = [];
   for (const b of rows) {
     let bytes: Uint8Array | null = null;
-    let source: 'network' | 'cz' | 'site' | null = null;
-    if (b.logo_source_url) {
+    let source: 'network' | 'cz' | 'site' | 'icon' | null = null;
+    if (manual.has(b.root_domain)) {
+      const buf = new Uint8Array(readFileSync(manual.get(b.root_domain)!));
+      if (valid(buf)) {
+        bytes = buf;
+        source = 'cz'; // reported as a pre-supplied file
+      }
+    }
+    if (!bytes && b.logo_source_url) {
       const r = await get(b.logo_source_url);
       if (r && valid(r.bytes)) {
         bytes = r.bytes;
@@ -127,6 +149,11 @@ async function main() {
     if (!bytes && b.homepage) {
       bytes = await fromSite(b.homepage);
       if (bytes) source = 'site';
+    }
+    if (!bytes) {
+      const dom = (b.homepage ? new URL(b.homepage).hostname : b.root_domain).replace(/^www\./, '');
+      bytes = await fromIconServices(dom);
+      if (bytes) source = 'icon';
     }
     if (!bytes || !source) {
       report.missing.push(b.root_domain);
@@ -155,7 +182,7 @@ async function main() {
   }
   mkdirSync(join(ROOT, 'tmp'), { recursive: true });
   writeFileSync(join(ROOT, `tmp/logos-report-${target}.json`), JSON.stringify(report, null, 2));
-  console.log(`${apply ? 'APPLIED' : 'DRY RUN'} ${target}: ${report.brands} brands without logo → network ${report.bySource.network}, CZ backup ${report.bySource.cz}, shop site ${report.bySource.site}, still missing ${report.missing.length}`);
+  console.log(`${apply ? 'APPLIED' : 'DRY RUN'} ${target}: ${report.brands} brands without logo → network ${report.bySource.network}, CZ backup ${report.bySource.cz}, shop site ${report.bySource.site}, icon services ${report.bySource.icon}, still missing ${report.missing.length}`);
 }
 main().catch((e) => {
   console.error(e instanceof Error ? e.message : e);
