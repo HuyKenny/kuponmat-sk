@@ -14,6 +14,21 @@ Ověřeno proti živým API 15. 10. 2026 (sondy jen čtení + importy na staging
 | eSpolupráce | — | HasOffers, bez kupónového feedu | — | neimplementováno (CZ ho také nemá v importu) | — |
 | Awin, Tradedoubler | jen přes AffiliatePort | — | — | detekce hostu | — |
 
+## Katalog všech SK obchodů (15. 10. 2026)
+Vedle kupónového importu běží **katalogový import** (`*-catalog-sk`, denně): každý SK obchod sítě se stane kampaní + obchodem, i bez kupónu.
+Veřejně se zobrazí jen obchod se **schválenou kampaní s funkčním odkazem**, potvrzeným SK a mimo hazard/erotiku/seznamky; ostatní čekají v `/admin/e/obchody/?stav=review`.
+
+| Síť | Zdroj katalogu | SK obchodů (produkce) | Publikováno |
+|---|---|---|---|
+| eHUB | `/campaigns` (`country=SK`, `logoUrl`, schválení z `commissionGroups`, zákaz kupónových webů z `restrictions`) | 121 | 5 (15 schválených, 89 čeká na přijetí v eHUBu, 6+15 zakazuje kupónové weby) |
+| AffiliatePort | Scaleo `affiliate/offers` (stav `availability`, `geo`, `image`, `tracking_link`) — **z Workeru 403**, běží z malinny: `import-cli.ts` | 80 | 28 |
+| CJ | `advertiser-lookup` joined + `.sk`/„SK“ v názvu, odkaz z `link-search` | 78 | 35 |
+| Dognet | `campaigns/mine/filter` + `countries ∋ SK`, odkaz `campaigns/links/generate` | 8 | 2 |
+| eSpolupráce | HasOffers `Affiliate_Offer.findAll` (`.sk` v `preview_url`), `generateTrackingLink` | 2 (zoznamky → review) | 0 |
+| Affial | obchody ze SK položek feedu (bez stavu schválení) | 16 | 0 (review) |
+
+Loga: `scripts/fetch-logos.ts` — logo ze sítě → záloha CZ → ikona z webu obchodu; 240 značek, 5 bez loga (ručně v adminu).
+
 ## Význam polí a časů
 - eHUB `validFrom/validTill`: datum bez času → začátek/konec dne v `Europe/Prague` (stejný posun jako Bratislava); `ends_date_only=1`.
 - CJ `promotion-start/end-date` „2026-12-30 23:00:00.0“ = **UTC** (odpovídá půlnoci SEČ; `last-updated` je explicitně UTC).

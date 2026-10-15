@@ -10,6 +10,10 @@
 - **Hlasy „nefunguje“:** dashboard ukazuje ponuky s převahou negativních hlasů → otestovat, případně `verify_status = Nefunguje` a skrýt.
 - **Úklid:** cron maže denní součty prokliků starší 14 měsíců a běhy importu starší 180 dní.
 
+- **Katalog:** `*-catalog-sk` zdroje běží denně (cron), mění kampaně/obchody/značky a zdroje log; po schválení kampaně v síti se obchod sám zveřejní.
+  Loga se stahují ručně po novém katalogu: `pnpm tsx scripts/fetch-logos.ts --target production --apply` (idempotentní, ~3 min).
+- **AffiliatePort katalog** ručně z malinny (viz BLOCKERS).
+
 ## Záloha a obnova
 ```bash
 pnpm backup -- --env staging                     # SQL export D1 → backups/ (gitignored)
