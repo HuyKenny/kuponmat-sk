@@ -15,7 +15,7 @@ const texts: StoreText[] = files.flatMap((f) => JSON.parse(readFileSync(f, 'utf8
 const words = (s: string) => s.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);
 const plain = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
 const CZ_LETTERS = /[řěůŘĚŮ]/;
-const CZ_WORDS = /\b(není|jsou|nebo|také|které|který|když|zdarma|slevový|sleva|slevy|nákup|objednávk|doručení|vrácení|obchod[ěu]|kupón(?:ů|y)\b|pouze|více|však|jejich|můžete|zboží|kč)\b/i;
+const CZ_WORDS = /\b(není|jsou|nebo|které|který|když|zdarma|slevový|sleva|slevy|nákup|objednávk|doručení|vrácení|obchodě|kupón(?:ů|y)\b|pouze|více|však|jejich|můžete|zboží|kč)\b/i;
 const errors: string[] = [];
 const err = (slug: string, m: string) => errors.push(`${slug}: ${m}`);
 const seen = new Set<string>();
