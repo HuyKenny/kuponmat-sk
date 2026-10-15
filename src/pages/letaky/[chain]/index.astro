@@ -1,0 +1,37 @@
+---
+/** Chain flyers (port of taxonomy-km_letak_obchod.php): current + upcoming + archive; disabled chain → 404. */
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import FlyerTile from '../../../components/FlyerTile.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n/sk';
+import { site } from '../../../lib/server/site';
+const s = site();
+const slug = Astro.params.chain ?? '';
+const chain = /^[a-z0-9-]{1,90}$/.test(slug) ? await s.repo.chainBySlug(slug) : null;
+if (!chain) Astro.response.status = 404;
+const today = s.repo.today();
+const [current, upcoming, archive] = chain
+  ? await Promise.all([
+      s.repo.flyers('f.chain_id = ? AND f.valid_from <= ? AND f.valid_to >= ?', [chain.id, today, today], 12),
+      s.repo.flyers('f.chain_id = ? AND f.valid_from > ?', [chain.id, today], 12),
+      s.repo.flyers('f.chain_id = ? AND f.valid_to < ?', [chain.id, today], 24),
+    ])
+  : [[], [], []];
+const store = chain?.store_id ? (await s.repo.storesByIds([chain.store_id]))[0] : null;
+---
+{!chain ? <NotFound /> : (
+<Base title={`${chain.seo_title || t.flyers.chainH1(chain.name)}${t.seo.suffix}`} description={chain.seo_description || chain.intro || t.flyers.intro} pageType="flyer" merchant={chain.slug} current="/letaky/">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[t.flyers.title, '/letaky/'], [chain.name, '']]} />
+    <div class="km-letak-obchod-header"><h1>{t.flyers.chainH1(chain.name)}</h1>{chain.intro && <p class="km-store-intro">{chain.intro}</p>}</div>
+    {store && <p class="km-letak-krizodkaz">Zľavové kódy nájdete na stránke <a href={`/obchod/${store.slug}/`}>kupónov {store.name}</a>.</p>}
+    <section class="km-section">
+      <div class="km-section-header"><h2>{t.flyers.current}</h2></div>
+      {current.length ? <div class="km-letak-mrizka">{current.map((f, i) => <FlyerTile flyer={f} today={today} eager={i === 0} />)}</div> : <p class="km-letak-prazdny">{t.flyers.chainEmpty(chain.name)}</p>}
+    </section>
+    {upcoming.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.upcoming}</h2></div><div class="km-letak-mrizka">{upcoming.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
+    {archive.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.archive}</h2></div><p class="km-letak-archiv-popis">Staršie letáky necháme online pre porovnanie cien; ich ceny už neplatia.</p><div class="km-letak-mrizka">{archive.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
+  </div></main>
+</Base>
+)}

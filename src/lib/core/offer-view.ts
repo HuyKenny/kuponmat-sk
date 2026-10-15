@@ -60,8 +60,8 @@ export type GroupKey = 'kody' | 'doprava' | 'newsletter' | 'klub' | 'vypredaj' |
 export const GROUP_ORDER: GroupKey[] = ['kody', 'doprava', 'newsletter', 'klub', 'vypredaj', 'splatky', 'vratenie', 'ostatne'];
 
 /** Thematic group on the store page — only by the real title/code (port of kuponmat_v2_coupon_group). */
-export function offerGroup(o: { code: string | null; title: string }): GroupKey {
-  if (o.code && o.code.trim()) return 'kody';
+export function offerGroup(o: { code?: string | null; has_code?: number; title: string }): GroupKey {
+  if (o.has_code || (o.code && o.code.trim())) return 'kody';
   const s = normalize(o.title);
   if (/doprav|postovn|vydajn|vydajne miesto|osobny odber|osobne prevzatie/.test(s)) return 'doprava';
   if (/newsletter|odber noviniek|prvy nakup|prvy nakup|registraci|uvitac/.test(s)) return 'newsletter';
@@ -73,7 +73,7 @@ export function offerGroup(o: { code: string | null; title: string }): GroupKey 
 }
 
 /** Groups offers like CZ: only when ≥ 6 offers in ≥ 2 groups; singletons (except codes/shipping) merge into "ostatné". */
-export function groupOffers<T extends { code: string | null; title: string }>(offers: T[]): Array<{ key: GroupKey; items: T[] }> | null {
+export function groupOffers<T extends { code?: string | null; has_code?: number; title: string }>(offers: T[]): Array<{ key: GroupKey; items: T[] }> | null {
   if (offers.length < 6) return null;
   const map = new Map<GroupKey, T[]>();
   for (const o of offers) {

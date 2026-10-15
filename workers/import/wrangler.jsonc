@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Import Worker: cron + manual runs via service binding from the web Worker (binding IMPORTER).
+  // Secrets per env (wrangler secret put … -c workers/import/wrangler.jsonc --env staging):
+  //   IMPORT_SHARED_SECRET, EHUB_PUBLISHER_ID, EHUB_API_KEY, CJ_API_KEY, CJ_WEBSITE_ID, AFFIAL_AID
+  //   (Dognet: DOGNET_EMAIL, DOGNET_PASSWORD, DOGNET_CHANNEL_CODE — only once kuponmat.sk has its own channel)
+  "name": "kuponmat-sk-import-local",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../migrations" }],
+  "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "env": {
+    "staging": {
+      "name": "kuponmat-sk-import-staging",
+      "workers_dev": false,
+      "triggers": { "crons": ["*/30 * * * *"] },
+      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-staging", "database_id": "701a77f3-16ca-47dc-ba48-13738d062a7e", "migrations_dir": "../../migrations" }],
+      "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" }
+    },
+    "production": {
+      "name": "kuponmat-sk-import",
+      "workers_dev": false,
+      "triggers": { "crons": ["*/30 * * * *"] },
+      "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-production", "database_id": "REPLACE_AT_LAUNCH", "migrations_dir": "../../migrations" }],
+      "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" }
+    }
+  }
+}

@@ -41,7 +41,7 @@ export function cjOffer(l: Record<string, string>): OfferDraft | { skip: string 
   const click = l['clickUrl'] || null;
   if (click && l['allow-deep-linking'] === 'true') camp.deeplinkTemplate = `${click}?url={url}`;
   camp.trackingUrl = click;
-  const title = plainText((l['link-name'] && l['link-name'] !== l['description'] ? l['description'] : text).replace(/^[^_]{2,30}_/, ''), 160);
+  const title = plainText(text.replace(/^[^_]{2,30}_/, ''), 160);
   return {
     externalId: id,
     campaign: camp,

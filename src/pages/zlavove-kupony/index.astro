@@ -1,0 +1,76 @@
+---
+/** Coupons hub (port of page-tpl_coupons.php): ?typ=kod|zlava filter, ?strana= pagination, sidebar. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CouponRow from '../../components/CouponRow.astro';
+import Pagination from '../../components/Pagination.astro';
+import Faq from '../../components/Faq.astro';
+import NotFound from '../../components/NotFound.astro';
+import { t } from '../../i18n/sk';
+import { categoriesCached, popularStores, site } from '../../lib/server/site';
+import { pageParam, withParams } from '../../lib/server/page';
+import { dedupeOffers } from '../../lib/server/repo';
+
+const s = site();
+const typRaw = Astro.url.searchParams.get('typ');
+const typ = typRaw === 'kod' || typRaw === 'zlava' ? typRaw : null;
+const page = pageParam(Astro.url);
+const bad = page === null || (typRaw !== null && !typ);
+if (bad) Astro.response.status = 404;
+const PER = 20;
+const where = typ === 'kod' ? "o.code IS NOT NULL AND o.code != ''" : typ === 'zlava' ? "(o.code IS NULL OR o.code = '')" : '';
+const [total, rows, popular, cats] = bad ? [0, [], [], []] : await Promise.all([s.repo.countOffers(where, []), s.repo.offers(where, [], PER, ((page ?? 1) - 1) * PER), popularStores(s, 15, false), categoriesCached(s)]);
+const pages = Math.max(1, Math.ceil(total / PER));
+const notFoundPage = !bad && (page ?? 1) > pages;
+if (notFoundPage) Astro.response.status = 404;
+const offers = dedupeOffers(rows);
+const noindex = (page ?? 1) > 1 || !!typ;
+const faq = [
+  { q: 'Čo je promo kód?', a: 'Promo kód je krátky kód, ktorý zadáte v e-shope pri dokončení objednávky. Po jeho uplatnení sa môže odpočítať percentuálna zľava, pevná suma, doprava zadarmo alebo iná výhoda podľa pravidiel akcie.' },
+  { q: 'Sú promo kódy zadarmo?', a: 'Áno, promo kódy na Kuponmat.sk zobrazujeme zadarmo. Pred nákupom si vždy skontrolujte podmienky ponuky — niektoré kódy platia len pre vybrané produkty, od minimálnej hodnoty objednávky alebo v obmedzenom období.' },
+  { q: 'Prečo pri niektorých ponukách nie je kód?', a: 'Pri akciách bez kódu sa zľava uplatní automaticky po prechode do obchodu cez odkaz, napríklad pri výpredaji alebo doprave zadarmo.' },
+];
+---
+{bad || notFoundPage ? <NotFound /> : (
+<Base title={`${t.coupons.h1}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}${t.seo.suffix}`} description={t.coupons.intro} noindex={noindex} canonical={noindex ? withParams('/zlavove-kupony/', { typ, strana: page }) : '/zlavove-kupony/'} pageType="coupons">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[t.coupons.title, '']]} />
+    <h1 class="km-page-title">{t.coupons.h1}</h1>
+    <p class="km-intro-text">{t.coupons.intro}</p>
+    <div class="km-filter-bar">
+      <a href="/zlavove-kupony/" class={!typ ? 'active' : undefined}>{t.coupons.filters.all}</a>
+      <a href="/zlavove-kupony/?typ=kod" class={typ === 'kod' ? 'active' : undefined} rel="nofollow">{t.coupons.filters.kod}</a>
+      <a href="/zlavove-kupony/?typ=zlava" class={typ === 'zlava' ? 'active' : undefined} rel="nofollow">{t.coupons.filters.zlava}</a>
+    </div>
+    <div class="km-coupons-layout">
+      <div class="km-coupons-main">
+        {offers.length ? <div class="km-coupon-list">{offers.map((o) => <CouponRow offer={o} now={s.now} placement="coupons_list" />)}</div> : (
+          <div class="km-coupon-list-item km-coupon-empty"><div class="km-coupon-list-content"><h3>{t.coupons.empty}</h3></div></div>
+        )}
+        <Pagination current={page ?? 1} total={pages} href={(p) => withParams('/zlavove-kupony/', { typ, strana: p })} />
+      </div>
+      <aside class="km-sidebar">
+        {popular.length > 0 && (
+          <div class="km-sidebar-box">
+            <h3>Hľadané promo kódy</h3>
+            <ul class="km-sidebar-list">{popular.map((p) => <li><a href={`/obchod/${p.slug}/`}>{p.name} promo kód <span class="count">{p.active}</span></a></li>)}</ul>
+          </div>
+        )}
+        {cats.length > 0 && (
+          <div class="km-sidebar-box">
+            <h3>{t.categories.title}</h3>
+            <ul class="km-sidebar-list">{cats.filter((c) => !c.hidden && c.active > 0).map((c) => <li><a href={`/kupony/${c.slug}/`}>{c.name} <span class="count">{c.active}</span></a></li>)}</ul>
+          </div>
+        )}
+      </aside>
+    </div>
+    <section class="km-section">
+      <div class="km-seo-block">
+        <h2>Promo kódy a zľavové kupóny pre online nákupy</h2>
+        <p>Na tejto stránke nájdete prehľad aktuálnych promo kódov, zľavových kupónov a akciových ponúk slovenských e-shopov. Promo kód obvykle stačí skopírovať, prejsť do obchodu a vložiť ho v košíku do poľa „Zľavový kód“, „Promo kód“, „Kupón“ alebo „Voucher“.</p>
+      </div>
+    </section>
+    <section class="km-section"><div class="km-section-header"><h2>{t.home.faq}</h2></div><Faq items={faq} /></section>
+  </div></main>
+</Base>
+)}
