@@ -12,7 +12,8 @@ import { judgeSk } from '../../core/market';
 import { parseDiscount, parseMinOrderEur } from '../../core/money';
 import { parseFeedDate } from '../../core/dates';
 import { plainText } from '../../core/text';
-import type { Adapter, AdapterContext, CampaignDraft, OfferDraft, PageResult } from '../types';
+import type { Adapter, AdapterContext, CampaignDraft, CatalogEntry, OfferDraft, PageResult } from '../types';
+import { hostOf } from '../../core/text';
 
 const BASE = 'https://api.app.dognet.com/api/v1';
 const TZ = 'Europe/Bratislava';
@@ -82,12 +83,64 @@ export function dognetOffer(c: DognetCoupon): OfferDraft | { skip: string } {
   };
 }
 
+interface DognetCampaign {
+  id: number;
+  name?: string;
+  url?: string;
+  logo_url?: string | null;
+  countries?: Array<{ code?: string }>;
+  campaign_categories?: Array<{ name?: string }>;
+}
+
 export const dognetAdapter: Adapter = {
   id: 'dognet',
   network: 'dognet',
   hosts: ['api.app.dognet.com'],
   requiredSecrets: ['DOGNET_EMAIL', 'DOGNET_PASSWORD', 'DOGNET_CHANNEL_CODE'],
   fullListing: true,
+  /** Campaigns joined by our channel (ad_channel_in_campaign_status = 1) that target SK or live on a .sk domain. */
+  async fetchCatalog(ctx) {
+    const login = await ctx.http.json<{ token?: string }>(`${BASE}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: ctx.secrets.DOGNET_EMAIL, password: ctx.secrets.DOGNET_PASSWORD }) });
+    if (!login.token) throw new Error('Dognet: login failed');
+    const auth = { authorization: `Bearer ${login.token}`, 'content-type': 'application/json' };
+    const ch = await ctx.http.json<{ data?: Array<{ id: number; code?: string }> }>(`${BASE}/ad-channels?page=1&per-page=50`, { headers: auth });
+    const channel = (ch.data ?? []).find((c) => (c.code ?? '').toLowerCase() === (ctx.secrets.DOGNET_CHANNEL_CODE ?? '').toLowerCase());
+    if (!channel) throw new Error('Dognet: channel not found');
+    const camps: DognetCampaign[] = [];
+    for (let page = 1; page <= 30; page++) {
+      const r = await ctx.http.json<{ data?: DognetCampaign[]; meta?: { last_page?: number } }>(`${BASE}/campaigns/mine/filter?page=${page}&per-page=50`, {
+        method: 'POST', headers: auth,
+        body: JSON.stringify({ filter: [{ ad_channel_id: { eq: channel.id } }, { ad_channel_in_campaign_status: { eq: 1 } }], expand: 'campaignCategories,countries' }),
+      });
+      camps.push(...(r.data ?? []));
+      if (page >= Number(r.meta?.last_page ?? page)) break;
+    }
+    const entries: CatalogEntry[] = [];
+    const skipped: Array<{ externalId: string; reason: string }> = [];
+    for (const c of camps) {
+      const codes = (c.countries ?? []).map((x) => x.code ?? '');
+      const host = hostOf(c.url);
+      if (!c.url || !(codes.includes('SK') || host.endsWith('.sk'))) continue;
+      const market = judgeSk({ targetedCountries: codes.length ? codes : null, destinationUrl: c.url, campaignName: c.name });
+      if (market.status === 'rejected') {
+        skipped.push({ externalId: String(c.id), reason: `nie je pre SK: ${market.reasons.join('; ')}` });
+        continue;
+      }
+      let tracking: string | null = null;
+      try {
+        const g = await ctx.http.json<Record<string, unknown>>(`${BASE}/campaigns/links/generate`, { method: 'POST', headers: auth, body: JSON.stringify({ ad_channel_id: channel.id, campaign_id: c.id, destination_url: c.url, url_type: 3 }) });
+        tracking = /https:\/\/go\.dognet\.com\/[^"'\s<>]+/.exec(JSON.stringify(g))?.[0]?.replace(/\\u0026/g, '&') ?? null;
+      } catch {
+        skipped.push({ externalId: String(c.id), reason: 'odkaz sa nepodarilo vygenerovať' });
+      }
+      const name = plainText(c.name ?? host, 160).replace(/\s*\(pôvodn[ée][^)]*\)/i, '');
+      entries.push({
+        campaign: { externalId: String(c.id), name, webUrl: c.url, country: codes.join(', ') || null, approval: 'approved', couponAllowed: 'unknown', restrictions: null, trackingUrl: tracking, deeplinkTemplate: tracking ? tracking.replace(/([?&]url=)[^&]*/, '$1{url}') : null },
+        name, homepage: c.url, logoUrl: c.logo_url ?? null, categories: (c.campaign_categories ?? []).map((x) => x.name ?? '').filter(Boolean), market,
+      });
+    }
+    return { entries, skipped };
+  },
   async fetchPage(ctx: AdapterContext, cursor: string | null): Promise<PageResult> {
     const login = await ctx.http.json<{ token?: string }>(`${BASE}/auth/login`, {
       method: 'POST',

@@ -10,7 +10,8 @@ import { judgeSk } from '../../core/market';
 import { parseDiscount, parseMinOrderEur } from '../../core/money';
 import { parseFeedDate } from '../../core/dates';
 import { normalize, plainText } from '../../core/text';
-import type { Adapter, AdapterContext, Approval, CampaignDraft, OfferDraft, PageResult } from '../types';
+import type { Adapter, AdapterContext, Approval, CampaignDraft, CatalogEntry, OfferDraft, PageResult } from '../types';
+import { hostOf } from '../../core/text';
 import { firstSentence } from './util';
 
 const BASE = 'https://api.ehub.cz/v3';
@@ -18,6 +19,8 @@ const TZ = 'Europe/Prague';
 
 interface EhubCampaign {
   id: string | number;
+  logoUrl?: string;
+  categories?: Array<{ name?: string }>;
   name?: string;
   web?: string;
   country?: string;
@@ -102,12 +105,45 @@ export function ehubOffer(v: EhubVoucher, camp: CampaignDraft): OfferDraft | { s
   };
 }
 
+async function allCampaigns(ctx: AdapterContext): Promise<EhubCampaign[]> {
+  const pid = encodeURIComponent(ctx.secrets.EHUB_PUBLISHER_ID ?? '');
+  const key = encodeURIComponent(ctx.secrets.EHUB_API_KEY ?? '');
+  const out: EhubCampaign[] = [];
+  for (let page = 1; page <= 30; page++) {
+    const r = await ctx.http.json<{ campaigns?: EhubCampaign[] }>(`${BASE}/publishers/${pid}/campaigns?apiKey=${key}&perPage=100&page=${page}`);
+    out.push(...(r.campaigns ?? []));
+    if ((r.campaigns ?? []).length < 100) break;
+  }
+  return out;
+}
+
+export function ehubCatalogEntry(c: EhubCampaign): CatalogEntry | { skip: string } {
+  const camp = ehubCampaign(c);
+  const host = hostOf(c.web);
+  const sk = (c.country ?? '').toUpperCase() === 'SK' || host.endsWith('.sk');
+  if (!sk || !c.web) return { skip: 'nie je SK' };
+  const market = judgeSk({ campaignCountry: c.country, destinationUrl: c.web, campaignName: camp.name });
+  if (market.status === 'rejected') return { skip: `nie je pre SK: ${market.reasons.join('; ')}` };
+  return { campaign: camp, name: camp.name, homepage: c.web, logoUrl: c.logoUrl ?? null, categories: (c.categories ?? []).map((x) => x.name ?? '').filter(Boolean), market };
+}
+
 export const ehubAdapter: Adapter = {
   id: 'ehub',
   network: 'ehub',
   hosts: ['api.ehub.cz'],
   requiredSecrets: ['EHUB_PUBLISHER_ID', 'EHUB_API_KEY'],
   fullListing: true,
+  async fetchCatalog(ctx) {
+    const entries: CatalogEntry[] = [];
+    const skipped: Array<{ externalId: string; reason: string }> = [];
+    for (const c of await allCampaigns(ctx)) {
+      const e = ehubCatalogEntry(c);
+      if ('skip' in e) {
+        if ((c.country ?? '').toUpperCase() === 'SK') skipped.push({ externalId: String(c.id), reason: e.skip });
+      } else entries.push(e);
+    }
+    return { entries, skipped };
+  },
   async fetchPage(ctx: AdapterContext, cursor: string | null): Promise<PageResult> {
     const pid = encodeURIComponent(ctx.secrets.EHUB_PUBLISHER_ID ?? '');
     const key = encodeURIComponent(ctx.secrets.EHUB_API_KEY ?? '');
