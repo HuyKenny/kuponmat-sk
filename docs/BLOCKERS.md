@@ -3,12 +3,11 @@
 Seřazeno podle dopadu. U každého: co chybí, kdo to může udělat, co je hotové nezávisle na tom.
 
 ## Před produkčním spuštěním
-1. **Souhlas se spuštěním produkce a změnou DNS kuponmat.sk** — Kenny. Zóna kuponmat.sk je v účtu, teď parkovací stránka WEDOS.
-   Produkční D1/R2/Access zatím nejsou založené (postup v [DEPLOYMENT.md](DEPLOYMENT.md#produkce--co-je-potřeba-neprovádět-bez-souhlasu-kennyho)).
+1. ~~Souhlas se spuštěním produkce~~ — **spuštěno 15. 10. 2026** na https://kuponmat.sk.
 2. **Affiliate účty pro kuponmat.sk** — Kenny v panelech sítí:
    - eHUB: přidat web kuponmat.sk (a ideálně sub-ID/kanál), jinak provize z SK nejdou odlišit od kuponmat.cz.
-   - CJ: zaregistrovat kuponmat.sk jako samostatný web (website-id/PID) a vyměnit `CJ_WEBSITE_ID` pro SK. Do té doby
-     odkazy nesou PID kuponmat.cz a SK prokliky jsou rozlišené jen `sid=ksk-{id}`.
+   - CJ: ✅ kuponmat.sk má vlastní website **PID 101379513** (CID 4867607) — produkční import ho používá, všech 82 CJ odkazů nese SK PID.
+   - Kenny 15. 10.: „máme jeden účet na všech affil sítích“ — u eHUB/AffiliatePort/Affial/Dognet se pokračuje se sdíleným účtem.
    - Dognet: založit ad channel pro kuponmat.sk, přihlásit SK kampaně, dát `DOGNET_CHANNEL_CODE` SK kanálu → zapnout zdroj `dognet-sk`.
      Současný kanál (kuponmat.cz) má jen 7 SK kampaní z 191.
    - AffiliatePort/Affial: potvrdit, které SK kampaně má náš účet schválené (feed to neříká) → v adminu kampaně nastavit „Schválené“.

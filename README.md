@@ -4,9 +4,8 @@ Slovenská verze Kuponmatu — zľavové kódy a kupóny pro slovenské e-shopy.
 do **Astro 7 + Cloudflare Workers + D1 + R2**, design „Ústřižek“ převzatý 1:1. Český web zůstává beze změny a SK web
 na něm nezávisí.
 
-**Stav (15. 10. 2026):** implementováno, otestováno lokálně, nasazený **staging** za Cloudflare Access:
-`https://kuponmat-sk-staging.huy-kenny.workers.dev` (přihlášení e-mailem Kennyho). Produkce **není spuštěná** — čeká na
-souhlas a affiliate účty, viz [docs/BLOCKERS.md](docs/BLOCKERS.md).
+**Stav (15. 10. 2026):** **ŽIVĚ na https://kuponmat.sk** (spuštěno se souhlasem Kennyho, `scripts/launch-production.sh`).
+Staging za Cloudflare Access: `https://kuponmat-sk-staging.huy-kenny.workers.dev`. Otevřené body: [docs/BLOCKERS.md](docs/BLOCKERS.md).
 
 ## Rychlý start
 ```bash

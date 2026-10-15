@@ -60,7 +60,8 @@ if (argv.includes('--secrets')) {
   const km = readEnv('.kuponmat-credentials.env');
   const af = readEnv('.affial-credentials.env');
   const web = { ACCESS_AUD: sk[`ACCESS_AUD${suffix}`], CSRF_SECRET: sk[`CSRF_SECRET${suffix}`], IP_HASH_SALT: sk[`IP_HASH_SALT${suffix}`], IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`] };
-  const importer = { IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`], EHUB_PUBLISHER_ID: km.EHUB_PUBLISHER_ID, EHUB_API_KEY: km.EHUB_API_KEY, CJ_API_KEY: km.CJ_API_KEY, CJ_WEBSITE_ID: km.CJ_WEBSITE_ID, AFFIAL_AID: af.AFFIAL_AID };
+  const importer = { IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`], EHUB_PUBLISHER_ID: km.EHUB_PUBLISHER_ID, EHUB_API_KEY: km.EHUB_API_KEY, CJ_API_KEY: km.CJ_API_KEY, CJ_WEBSITE_ID: sk.CJ_WEBSITE_ID_SK || km.CJ_WEBSITE_ID, AFFIAL_AID: af.AFFIAL_AID };
+  // CJ: kuponmat.sk has its own website (PID 101379513, same CID 4867607) → SK clicks are separate from kuponmat.cz
   for (const [name, obj] of [['web', web], ['import', importer]] as const) {
     const missing = Object.entries(obj).filter(([, v]) => !v).map(([k]) => k);
     if (missing.length) throw new Error(`${name}: missing secret values ${missing.join(', ')}`);

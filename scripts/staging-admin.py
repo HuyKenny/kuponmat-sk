@@ -1,6 +1,10 @@
 """Admin actions (staging, or production with KSK_ENV=production) through Cloudflare Access with the service token (no secrets printed).
 Usage: python3 scripts/staging-admin.py import <source>...   |   python3 scripts/staging-admin.py get <path>"""
-import re, sys, urllib.request, urllib.parse, http.cookiejar
+import re, sys, socket, urllib.request, urllib.parse, http.cookiejar
+import os as _os
+if _os.environ.get('KSK_RESOLVE'):  # pin kuponmat.sk to a Cloudflare edge IP (local resolver may cache NXDOMAIN after a DNS change)
+    _orig = socket.getaddrinfo
+    socket.getaddrinfo = lambda host, *a, **k: _orig(_os.environ['KSK_RESOLVE'] if host == 'kuponmat.sk' else host, *a, **k)
 env = dict(l.strip().split('=', 1) for l in open('/home/kenny/ai/credentials/.kuponmat-sk-credentials.env') if '=' in l and not l.startswith('#'))
 import os
 B = 'https://kuponmat.sk' if os.environ.get('KSK_ENV') == 'production' else 'https://kuponmat-sk-staging.huy-kenny.workers.dev'
