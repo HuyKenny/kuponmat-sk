@@ -45,10 +45,10 @@ const itemList = offers.length ? { '@context': 'https://schema.org', '@type': 'I
 {bad || !cat ? <NotFound /> : (
 <Base title={`${cat.seo_title || t.categories.seoTitle(cat.name, monthYear(s.now))}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}`} description={cat.seo_description || t.categories.seoDesc(cat.name, total)} noindex={noindex || casino} canonical={noindex ? withParams(`/kupony/${cat.slug}/`, { strana: page }) : `/kupony/${cat.slug}/`} pageType="category" merchant={cat.slug} current="/kategorie/" jsonLd={itemList ? [itemList] : []}>
   <main><div class="km-container">
-    <Breadcrumbs site={s.siteUrl} items={[[t.coupons.title, '/zlavove-kupony/'], [cat.name, '']]} />
+    <Breadcrumbs site={s.siteUrl} items={[['Kupóny', '/zlavove-kupony/'], [cat.name, '']]} />
     <div class="km-store-header">
       <div class="km-store-header-info">
-        <h1>{t.categories.h1cat(cat.name)}</h1>
+        <h1>{cat.name}</h1>
         <div class="km-store-meta"><span class="store-count">{t.categories.count(total)} v kategórii</span></div>
         {casino && <p class="km-kasina-warn">{t.store.casinoWarn}</p>}
       </div>

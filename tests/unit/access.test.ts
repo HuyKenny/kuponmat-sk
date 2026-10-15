@@ -73,3 +73,10 @@ describe('authenticateAdmin (scenario 10)', () => {
     expect((await authenticateAdmin(req(), { ADMIN_DEV_BYPASS: '1' } as never)).ok).toBe(false);
   });
 });
+
+describe('Access service tokens', () => {
+  it('identifies a service token by its common_name', async () => {
+    const r = await verifyAccessJwt(await sign({ iss: `https://${TEAM}`, aud: [AUD], exp: now + 600, common_name: 'abc.access', sub: '' }), { team: TEAM, aud: AUD, jwks: [jwk] });
+    expect(r).toEqual({ ok: true, email: 'service:abc.access' });
+  });
+});

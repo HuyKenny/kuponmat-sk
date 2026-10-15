@@ -13,11 +13,14 @@ const { isHome = false, current = '' } = Astro.props;
       {!isHome && <SearchForm id="km-q-header" />}
       <nav class="km-nav" aria-label={t.mainMenu}>
         <ul class="km-nav-list">
-          {t.nav.map((n) => (
-            <li class={current.startsWith(n.href) ? 'current-menu-item' : undefined}>
-              <a href={n.href} aria-current={current.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
-            </li>
-          ))}
+          {t.nav.map((n) => {
+            const active = n.href === '/' ? current === '/' : current.startsWith(n.href);
+            return (
+              <li class={active ? 'current-menu-item' : undefined}>
+                <a href={n.href} aria-current={active ? 'page' : undefined}>{n.label}</a>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>

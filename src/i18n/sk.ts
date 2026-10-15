@@ -29,12 +29,15 @@ export const t = {
     error: 'Hľadanie sa nepodarilo. Skúste to prosím o chvíľu znova.',
   },
 
+  // same order as the kuponmat.cz main menu (Domů, Kupóny, Obchody, Letáky, Blog, Kategorie, Kontakty)
   nav: [
+    { href: '/', label: 'Domov' },
     { href: '/zlavove-kupony/', label: 'Kupóny' },
     { href: '/obchody/', label: 'Obchody' },
-    { href: '/kategorie/', label: 'Kategórie' },
     { href: '/letaky/', label: 'Letáky' },
-    { href: '/blog/', label: 'Magazín' },
+    { href: '/blog/', label: 'Blog' },
+    { href: '/kategorie/', label: 'Kategórie' },
+    { href: '/kontakt/', label: 'Kontakt' },
   ],
 
   value: {

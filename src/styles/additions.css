@@ -72,3 +72,4 @@ button.coupon-action-button { -webkit-appearance: none; appearance: none; }
 .km-page-intro { max-width: 760px; color: var(--ink-2); }
 .km-article-body img { height: auto; }
 .km-link-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+#showCode .modal-footer ul { list-style: none; padding: 0; }

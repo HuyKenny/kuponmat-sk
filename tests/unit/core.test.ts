@@ -70,7 +70,8 @@ describe('Slovak market evidence (scenario 4)', () => {
   it('keeps ambiguous or Czech-worded offers for review', () => {
     expect(judgeSk({ targetedCountries: ['CZ', 'SK'], destinationUrl: 'https://shop.com/' }).status).toBe('unclear');
     expect(judgeSk({ targetedCountries: ['CZ', 'SK'], destinationUrl: 'https://daka.sk/', text: 'AFFILIATE SLEVA 5 %' }).status).toBe('unclear');
-    expect(judgeSk({}).status).toBe('unclear');
+    expect(judgeSk({}).status).toBe('rejected'); // no SK evidence at all
+    expect(judgeSk({ campaignCountry: 'SK', destinationUrl: 'https://x.sk/', text: '5% discount on everything' }).status).toBe('unclear');
   });
   it('does not mistake a .cz URL rewritten to .sk', () => {
     // A CZ campaign stays CZ even if someone mechanically rewrote the domain.
@@ -172,5 +173,22 @@ describe('offer presentation (scenario 5)', () => {
     const g = groupOffers(offers)!;
     expect(g.map((x) => x.key)).toEqual(['kody', 'doprava', 'ostatne']);
     expect(groupOffers(offers.slice(0, 3))).toBeNull();
+  });
+});
+
+describe('importer HTTP guard', async () => {
+  const { Http } = await import('../../src/lib/import/http');
+  it('refuses redirects and foreign hosts, retries 5xx, never leaks the URL', async () => {
+    let calls = 0;
+    const http = new Http(async () => {
+      calls++;
+      return new Response('', { status: calls === 1 ? 503 : 302, headers: { location: 'https://evil.example/' } });
+    }, { allowedHosts: ['api.ehub.cz'], retries: 2, backoffMs: 1, sleep: async () => {} });
+    await expect(http.text('https://api.ehub.cz/x?apiKey=SECRET')).rejects.toThrow(/redirect 302 refused/);
+    expect(calls).toBe(2);
+    await expect(http.text('https://evil.example/')).rejects.toThrow(/host not allowed/);
+    await expect(http.text('http://api.ehub.cz/')).rejects.toThrow(/blocked protocol/);
+    const failing = new Http(async () => { throw new TypeError('fetch failed for https://api.ehub.cz/x?apiKey=SECRET'); }, { allowedHosts: ['api.ehub.cz'], retries: 0, sleep: async () => {} });
+    await expect(failing.text('https://api.ehub.cz/x')).rejects.toThrow(/^(?!.*SECRET).*network error/);
   });
 });
