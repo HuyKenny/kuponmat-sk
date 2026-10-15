@@ -13,6 +13,9 @@
 - **Katalog:** `*-catalog-sk` zdroje běží denně (cron), mění kampaně/obchody/značky a zdroje log; po schválení kampaně v síti se obchod sám zveřejní.
   Loga se stahují ručně po novém katalogu: `pnpm tsx scripts/fetch-logos.ts --target production --apply` (idempotentní, ~3 min).
 - **AffiliatePort katalog** ručně z malinny (viz BLOCKERS).
+- **Názvy/loga/nabídky (16. 10.):** `scripts/normalize-store-names.ts`, `scripts/fetch-logos.ts`, `scripts/apply-translations.ts` (+ `scripts/data/translations-sk.json`),
+  `scripts/restrict-stores.ts` (hazard/erotika/seznamky → skryje), `scripts/site-facts.ts` (doslovné „doprava zadarmo od X €“ / „až X %“ z webu obchodu → **ruční ponuky ve stavu `review`**,
+  publikuje je editor v `/admin/kontrola/` po ověření citované věty; 15 položek 16. 10.). Všechny mají dry-run jako výchozí, produkce vyžaduje `KSK_PRODUCTION_APPROVED=yes`.
 
 ## Záloha a obnova
 ```bash
