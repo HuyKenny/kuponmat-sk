@@ -110,7 +110,7 @@ export const ENTITIES: Record<string, Entity> = {
     search: ['s.name', 's.slug', 's.domain'],
     filters: [{ name: 'stav', label: 'Stav', col: 's.status', options: PUBLISH }, { name: 'druh', label: 'Druh', col: 's.kind', options: [['eshop', 'E-shop'], ['service', 'Služba'], ['finance', 'Financie'], ['travel', 'Cestovanie'], ['software', 'Softvér'], ['casino', 'Kasíno']] }],
     list: [{ col: 'id', label: 'ID' }, { col: 'name', label: 'Názov' }, { col: 'slug', label: 'Slug' }, { col: 'domain', label: 'Doména' }, { col: 'status', label: 'Stav' }, { col: 'offers', label: 'Publ.' }, { col: 'review', label: 'Kontrola' }, { col: 'priority', label: 'Prior.' }],
-    lockable: ['status'],
+    lockable: ['status', 'name', 'slug'],
     slugPath: (slug) => `/obchod/${slug}/`,
     publicPath: (r) => `/obchod/${r.slug}/`,
     defaults: { status: 'draft', kind: 'eshop', bucket: 'eshop' },

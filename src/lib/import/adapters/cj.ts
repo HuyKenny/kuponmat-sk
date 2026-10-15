@@ -15,7 +15,8 @@ import type { Adapter, AdapterContext, CampaignDraft, CatalogEntry, OfferDraft, 
 import { hostOf } from '../../core/text';
 import { xmlRecords } from './util';
 
-const TYPES = ['coupon', 'free shipping'] as const;
+// coupon codes first, then non-code promotions (free shipping, sales/discounts, seasonal campaigns) — all filtered to SK below
+const TYPES = ['coupon', 'free shipping', 'sale/discount', 'seasonal link'] as const;
 
 export function cjOffer(l: Record<string, string>): OfferDraft | { skip: string } {
   const id = l['link-id'];
