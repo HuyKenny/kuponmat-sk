@@ -27,7 +27,7 @@ async function ctx(kind: 'cz' | 'staging' | 'local', mobile: boolean): Promise<B
     isMobile: mobile,
     hasTouch: mobile,
     locale: kind === 'cz' ? 'cs-CZ' : 'sk-SK',
-    userAgent: mobile ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' : undefined,
+    ...(mobile ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' } : {}),
     extraHTTPHeaders: kind === 'staging' ? { 'CF-Access-Client-Id': env.ACCESS_CLIENT_ID_STAGING!, 'CF-Access-Client-Secret': env.ACCESS_CLIENT_SECRET_STAGING! } : {},
   });
   const allowed = kind === 'cz' ? /^https:\/\/(kuponmat\.cz|www\.kuponmat\.cz)\// : kind === 'staging' ? /^https:\/\/kuponmat-sk-staging\.huy-kenny\.workers\.dev\// : /^http:\/\/localhost/;
