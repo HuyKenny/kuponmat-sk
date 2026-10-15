@@ -45,6 +45,11 @@ export default {
     const due = await dueSources(db, market, Math.floor(Date.now() / 1000));
     ctx.waitUntil(
       (async () => {
+        // retention (docs/OPERATIONS.md, privacy policy): click sums 14 months, import logs 180 days
+        await db.batch([
+          { sql: "DELETE FROM click_daily WHERE day < date('now', '-425 days')" },
+          { sql: 'DELETE FROM import_runs WHERE started_at < ? AND status != ?', params: [Math.floor(Date.now() / 1000) - 180 * 86400, 'running'] },
+        ]);
         for (const id of due.slice(0, 2)) {
           const r = await runImport(db, { sourceId: id, trigger: 'cron', owner: `cron-${crypto.randomUUID().slice(0, 8)}`, transport, secrets: secrets(env), maxPages: 10 });
           console.log(JSON.stringify({ source: id, status: r.status, fetched: r.fetched, inserted: r.inserted, updated: r.updated, review: r.toReview, deactivated: r.deactivated, msg: r.message, d1: { reads: db.rowsRead, writes: db.rowsWritten, queries: db.queries } }));

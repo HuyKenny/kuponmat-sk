@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { CATEGORY_MAP } from './data/categories';
-import { localD1Path, ROOT, wrangler } from './lib/target';
+import { localD1Path, ROOT, STATE_DIR, wrangler } from './lib/target';
 import { SqliteDb } from './lib/sqlite-db';
 import { runImport } from '../src/lib/import/engine';
 import type { Transport } from '../src/lib/import/http';
@@ -94,7 +94,7 @@ async function main() {
       const key = `letaky/test/strana-${p}.svg`;
       const f = join(dir, `p${p}.svg`);
       writeFileSync(f, svg);
-      wrangler(['r2', 'object', 'put', `kuponmat-sk-media-local/${key}`, '--file', f, '--content-type', 'image/svg+xml', '--local']);
+      wrangler(['r2', 'object', 'put', `kuponmat-sk-media-local/${key}`, '--file', f, '--content-type', 'image/svg+xml', '--local', '--persist-to', STATE_DIR]);
       const m = await db.run("INSERT INTO media (market, r2_key, mime, bytes, width, height, alt, purpose, created_by, created_at) VALUES ('sk', ?, 'image/svg+xml', ?, 600, 850, ?, 'flyer', 'seed-dev', ?) ON CONFLICT (r2_key) DO NOTHING", [key, svg.length, `TEST leták strana ${p}`, now]);
       await db.run('INSERT OR IGNORE INTO flyer_pages (flyer_id, page_no, media_id) VALUES (?,?,?)', [flyer.lastRowId, p, m.lastRowId]);
     }
