@@ -15,7 +15,9 @@
 - **AffiliatePort katalog** ručně z malinny (viz BLOCKERS).
 - **Názvy/loga/nabídky (16. 10.):** `scripts/normalize-store-names.ts`, `scripts/fetch-logos.ts`, `scripts/apply-translations.ts` (+ `scripts/data/translations-sk.json`),
   `scripts/restrict-stores.ts` (hazard/erotika/seznamky → skryje), `scripts/site-facts.ts` (doslovné „doprava zadarmo od X €“ / „až X %“ z webu obchodu → **ruční ponuky ve stavu `review`**,
-  publikuje je editor v `/admin/kontrola/` po ověření citované věty; 15 položek 16. 10.). Všechny mají dry-run jako výchozí, produkce vyžaduje `KSK_PRODUCTION_APPROVED=yes`.
+  publikuje je editor v `/admin/kontrola/` po ověření citované věty; 15 položek 16. 10.). **Texty obchodů (16. 10.):** `store-facts.ts` (podklady z webů → `tmp/store-facts/`), texty v `scripts/data/store-texts-sk/`, `validate-store-texts.ts`, `apply-store-texts.ts` (zamyká intro/popis/FAQ/SEO) — 66 obchodů; 9 bez čitelného webu zůstává na generovaném textu (autodielyonline24, autodoc, colorway, dedoma, ecosupplements, electrolux, intelligentlabs, manboxeo, merkury-market, nature-s-finest, new-balance, notino, portu, remixshop, vivantis).
+  **Hreflang:** `build-hreflang-pairs.ts` → `export-hreflang-cz.ts` → nasadit mapu na CZ → `verify-hreflang.ts --apply`.
+  Všechny mají dry-run jako výchozí, produkce vyžaduje `KSK_PRODUCTION_APPROVED=yes`.
 
 ## Záloha a obnova
 ```bash
