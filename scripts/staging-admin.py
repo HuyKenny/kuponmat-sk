@@ -1,8 +1,9 @@
-"""Staging admin actions through Cloudflare Access with the service token (no secrets printed).
+"""Admin actions (staging, or production with KSK_ENV=production) through Cloudflare Access with the service token (no secrets printed).
 Usage: python3 scripts/staging-admin.py import <source>...   |   python3 scripts/staging-admin.py get <path>"""
 import re, sys, urllib.request, urllib.parse, http.cookiejar
 env = dict(l.strip().split('=', 1) for l in open('/home/kenny/ai/credentials/.kuponmat-sk-credentials.env') if '=' in l and not l.startswith('#'))
-B = 'https://kuponmat-sk-staging.huy-kenny.workers.dev'
+import os
+B = 'https://kuponmat.sk' if os.environ.get('KSK_ENV') == 'production' else 'https://kuponmat-sk-staging.huy-kenny.workers.dev'
 H = {'CF-Access-Client-Id': env['ACCESS_CLIENT_ID_STAGING'], 'CF-Access-Client-Secret': env['ACCESS_CLIENT_SECRET_STAGING'], 'User-Agent': 'kuponmat-sk-ops'}
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 def get(p):

@@ -85,10 +85,10 @@ if (webSecrets) {
   console.log(`web secrets set: ${Object.keys(webSecrets).join(', ')}`);
 }
 
-// 6) smoke test (staging is behind Access: use the service token)
-if (envName === 'staging') {
-  const base = 'https://kuponmat-sk-staging.huy-kenny.workers.dev';
-  const h = { 'CF-Access-Client-Id': sk.ACCESS_CLIENT_ID_STAGING ?? '', 'CF-Access-Client-Secret': sk.ACCESS_CLIENT_SECRET_STAGING ?? '' };
+// 6) smoke test (staging is behind Access: use the service token; production is public except /admin)
+{
+  const base = envName === 'staging' ? 'https://kuponmat-sk-staging.huy-kenny.workers.dev' : 'https://kuponmat.sk';
+  const h = { 'CF-Access-Client-Id': sk.ACCESS_CLIENT_ID_STAGING ?? '', 'CF-Access-Client-Secret': sk.ACCESS_CLIENT_SECRET_STAGING ?? '' }; // same service token for both envs
   const check = async (path: string, headers: Record<string, string>, expect: number[]) => {
     const r = await fetch(base + path, { headers, redirect: 'manual' });
     const ok = expect.includes(r.status);
@@ -96,13 +96,9 @@ if (envName === 'staging') {
     return ok;
   };
   await new Promise((r) => setTimeout(r, 4000));
-  const results = [
-    await check('/', {}, [302, 401, 403]),
-    await check('/admin/', {}, [302, 401, 403]),
-    await check('/', h, [200]),
-    await check('/robots.txt', h, [200]),
-    await check('/sitemap.xml', h, [200]),
-  ];
+  const results = envName === 'staging'
+    ? [await check('/', {}, [302, 401, 403]), await check('/admin/', {}, [302, 401, 403]), await check('/', h, [200]), await check('/robots.txt', h, [200]), await check('/sitemap.xml', h, [200])]
+    : [await check('/', {}, [200]), await check('/robots.txt', {}, [200]), await check('/sitemap.xml', {}, [200]), await check('/admin/', {}, [302, 401, 403]), await check('/api/admin/export/', {}, [302, 401, 403])];
   if (results.includes(false)) process.exit(2);
 }
 console.log(`deployed ${envName} @ ${sha}`);
