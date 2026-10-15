@@ -12,7 +12,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { authenticateAdmin } from './lib/server/access';
 import { allowedHosts, getEnv, isLocal } from './lib/server/env';
 import { clientIp, error } from './lib/server/http';
-import { dataVersion, site } from './lib/server/site';
+import { dataVersion, invalidateVersionMemo, site } from './lib/server/site';
 import { securityHeaders } from './lib/security';
 
 const PARAMS: Record<string, string[]> = {
@@ -84,7 +84,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       return finish(error(429, 'Príliš veľa požiadaviek.'), url);
     }
     ctx.locals.adminEmail = auth.email;
-    return finish(await next(), url, { 'Cache-Control': 'private, no-store' });
+    const res = await next();
+    if (ctx.request.method !== 'GET') invalidateVersionMemo();
+    return finish(res, url, { 'Cache-Control': 'private, no-store' });
   }
 
   const s = site();

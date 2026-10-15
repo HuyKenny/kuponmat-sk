@@ -15,7 +15,13 @@ export function site(): Site {
   return { db, repo: new Repo(db, market(env), now), now, market: market(env), env, siteUrl: siteUrl(env) };
 }
 
+const memo = new Map<string, { at: number; value: unknown }>();
 let versionMemo: { v: string; at: number } | null = null;
+/** After an admin write: the next request in this isolate reads the new data_version at once (others within 30 s). */
+export function invalidateVersionMemo(): void {
+  versionMemo = null;
+  memo.clear();
+}
 export async function dataVersion(s: Site): Promise<string> {
   if (versionMemo && Date.now() - versionMemo.at < 30_000) return versionMemo.v;
   const v = (await s.repo.setting('data_version')) ?? '0';
@@ -23,7 +29,6 @@ export async function dataVersion(s: Site): Promise<string> {
   return v;
 }
 
-const memo = new Map<string, { at: number; value: unknown }>();
 async function cached<T>(s: Site, name: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   const key = `${name}|${await dataVersion(s)}|${Math.floor(s.now / 300)}`;
   const hit = memo.get(key);

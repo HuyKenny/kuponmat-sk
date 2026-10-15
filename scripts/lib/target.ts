@@ -22,8 +22,10 @@ export function parseTarget(argv: string[]): TargetName {
 }
 
 /** Local D1 sqlite file created by `wrangler d1 migrations apply DB --local`. */
+export const STATE_DIR = process.env.KSK_STATE_DIR ?? '.wrangler/state';
+
 export function localD1Path(): string {
-  const dir = join(ROOT, '.wrangler/state/v3/d1/miniflare-D1DatabaseObject');
+  const dir = join(ROOT, STATE_DIR, 'v3/d1/miniflare-D1DatabaseObject');
   if (!existsSync(dir)) throw new Error('local D1 not found — run `pnpm db:migrate:local` first');
   const files = readdirSync(dir).filter((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
   if (files.length !== 1) throw new Error(`expected one local D1 file in ${dir}, found ${files.length}`);

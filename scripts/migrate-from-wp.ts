@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { CATEGORY_MAP } from './data/categories';
 import { imageSize } from './lib/image-size';
-import { assertNotCzech, openTarget, parseTarget, ROOT, wrangler } from './lib/target';
+import { assertNotCzech, openTarget, parseTarget, ROOT, STATE_DIR, wrangler } from './lib/target';
 import { normalize } from '../src/lib/core/text';
 
 const argv = process.argv.slice(2);
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
       const ct = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif' }[ext] ?? 'application/octet-stream';
       if (apply) {
         try {
-          wrangler(['r2', 'object', 'put', `${BUCKET}/${r2key}`, '--file', join(LOGO_DIR, file), '--content-type', ct, target === 'local' ? '--local' : '--remote']);
+          wrangler(['r2', 'object', 'put', `${BUCKET}/${r2key}`, '--file', join(LOGO_DIR, file), '--content-type', ct, ...(target === 'local' ? ['--local', '--persist-to', STATE_DIR] : ['--remote'])]);
           await db.batch([
             { sql: 'UPDATE brands SET logo_key = ?, logo_w = ?, logo_h = ?, updated_at = ? WHERE id = ?', params: [r2key, size?.width ?? null, size?.height ?? null, now, brand.id] },
             { sql: 'INSERT INTO media (market, r2_key, mime, bytes, width, height, alt, sha256, purpose, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (r2_key) DO NOTHING', params: ['sk', r2key, ct, buf.length, size?.width ?? null, size?.height ?? null, `${key} logo`, sha, 'logo', 'migrate-from-wp', now] },

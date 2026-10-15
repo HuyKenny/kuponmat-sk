@@ -46,7 +46,8 @@ if (id && !row) return new Response('Not found', { status: 404 });
 const locked = new Set<string>(row && typeof row.locked_fields === 'string' ? (JSON.parse(row.locked_fields) as string[]) : []);
 const refOpts = new Map<string, Array<{ id: number; label: string }>>();
 for (const f of ent.fields.filter((x) => x.type === 'ref')) {
-  refOpts.set(f.name, await s.db.all(`SELECT id, ${f.ref!.label} AS label FROM ${f.ref!.table} WHERE market = ?${f.ref!.where ? ` AND ${f.ref!.where}` : ''} ORDER BY ${f.ref!.label} COLLATE NOCASE LIMIT 3000`, [s.market]));
+  const scoped = f.ref!.table !== 'brands'; // brands are shared across markets
+  refOpts.set(f.name, await s.db.all(`SELECT id, ${f.ref!.label} AS label FROM ${f.ref!.table} WHERE ${scoped ? 'market = ?' : '1 = 1'}${f.ref!.where ? ` AND ${f.ref!.where}` : ''} ORDER BY ${f.ref!.label} COLLATE NOCASE LIMIT 3000`, scoped ? [s.market] : []));
 }
 const cats = ent.table === 'stores' ? await s.db.all<{ id: number; name: string }>('SELECT id, name FROM categories WHERE market = ? ORDER BY sort, name', [s.market]) : [];
 const storeCats = ent.table === 'stores' && id ? new Set((await s.db.all<{ category_id: number }>('SELECT category_id FROM store_categories WHERE store_id = ?', [id])).map((r) => r.category_id)) : new Set<number>();

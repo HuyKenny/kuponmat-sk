@@ -12,7 +12,7 @@ const ALLOWED: Record<string, string[]> = {
   ul: [], ol: ['start'], li: [], h2: ['id'], h3: ['id'], h4: ['id'], blockquote: [], hr: [], code: [], pre: [],
   a: ['href', 'title'], img: ['src', 'alt', 'width', 'height', 'loading'],
   figure: [], figcaption: [], table: [], thead: [], tbody: [], tr: [], th: ['scope', 'colspan', 'rowspan'], td: ['colspan', 'rowspan'],
-  caption: [], div: [], span: [], details: [], summary: [], dl: [], dt: [], dd: [],
+  caption: [], div: [], span: [], details: [], summary: [], dl: [], dt: [], dd: [], section: [],
 };
 const VOID = new Set(['br', 'hr', 'img']);
 const DROP_WITH_CONTENT = new Set(['script', 'style', 'iframe', 'object', 'embed', 'noscript', 'template', 'svg', 'math', 'form', 'textarea', 'select', 'button', 'title', 'head']);
@@ -69,7 +69,7 @@ export function sanitizeHtml(input: string | null | undefined): string {
     const attrs: string[] = [];
     let href: string | null = null;
     for (const [name, value] of parseAttrs(m[2] ?? '')) {
-      if (!allowed.includes(name)) continue;
+      if (!allowed.includes(name) && name !== 'class') continue;
       if (name === 'href' || name === 'src') {
         const u = safeUrl(value, name);
         if (!u) continue;
@@ -81,6 +81,9 @@ export function sanitizeHtml(input: string | null | undefined): string {
         if (value === 'lazy' || value === 'eager') attrs.push(`loading="${value}"`);
       } else if (name === 'scope') {
         if (/^(row|col|rowgroup|colgroup)$/.test(value)) attrs.push(`scope="${value}"`);
+      } else if (name === 'class') {
+        // only our own design classes (km-*) — no arbitrary styling hooks from imported HTML
+        if (/^km-[a-z0-9-]+(?:\s+km-[a-z0-9-]+)*$/.test(value.trim())) attrs.push(`class="${value.trim()}"`);
       } else if (name === 'id') {
         if (/^[a-z][a-z0-9-]{0,60}$/i.test(value)) attrs.push(`id="${value}"`);
       } else {
