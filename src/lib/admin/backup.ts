@@ -37,7 +37,7 @@ export async function restoreAll(db: Db, backup: Backup): Promise<Record<string,
     counts[t] = rows.length;
     for (let i = 0; i < rows.length; i += 50) {
       const stmts = rows.slice(i, i + 50).map((r) => {
-        const cols = Object.keys(r).filter((c) => /^[a-z_]+$/.test(c));
+        const cols = Object.keys(r).filter((c) => /^[a-z0-9_]+$/.test(c));
         return { sql: `INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, params: cols.map((c) => r[c] ?? null) };
       });
       await db.batch(stmts);

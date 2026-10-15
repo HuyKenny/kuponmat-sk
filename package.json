@@ -26,7 +26,9 @@
     "verify:secrets": "tsx scripts/verify-no-secrets.ts",
     "verify:cz-untouched": "tsx scripts/verify-cz-untouched.ts",
     "types": "wrangler types --env-interface CloudflareEnv",
-    "test:e2e:setup": "bash scripts/e2e-setup.sh"
+    "test:e2e:setup": "bash scripts/e2e-setup.sh",
+    "measure": "tsx scripts/measure.ts",
+    "visual:compare": "tsx scripts/visual-compare.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.3.4",

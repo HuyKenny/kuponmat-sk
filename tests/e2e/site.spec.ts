@@ -135,6 +135,8 @@ test('admin forms reject missing CSRF tokens', async ({ request }) => {
 test('basic accessibility: no critical axe violations on key pages', async ({ page }) => {
   for (const path of ['/', `/obchod/${offer.slug}/`, '/obchody/', '/letak/testovaci-letak/']) {
     await page.goto(path);
+    if (path === '/') await page.locator('#km-q-hero').fill('jeans'); // also audit the open autocomplete
+    if (path === '/') await page.locator('.km-hero .store-search-list li').first().waitFor();
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const critical = res.violations.filter((v) => v.impact === 'critical');
     expect(critical.map((v) => `${path}: ${v.id}`)).toEqual([]);

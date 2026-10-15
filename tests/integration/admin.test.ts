@@ -108,6 +108,7 @@ describe('admin save', () => {
 
 describe('backup and restore (scenario 17)', () => {
   it('restores an export into an empty database identically', async () => {
+    await db.run("INSERT INTO media (market, r2_key, mime, bytes, width, height, purpose, created_at) VALUES ('sk', 'logos/abc-test.png', 'image/png', 10, 1, 1, 'logo', 1)");
     const backup = await exportAll(db);
     const fresh = migratedDb();
     const counts = await restoreAll(fresh, JSON.parse(JSON.stringify(backup)));
@@ -118,6 +119,7 @@ describe('backup and restore (scenario 17)', () => {
     const b = await fresh.all('SELECT id, title, code, publish_status, locked_fields FROM offers ORDER BY id');
     expect(b).toEqual(a);
     expect(counts.offers).toBeGreaterThan(0);
+    expect(await fresh.first('SELECT r2_key FROM media')).toEqual({ r2_key: 'logos/abc-test.png' });
     await expect(restoreAll(fresh, { format: 'x' } as never)).rejects.toThrow();
   });
 });
