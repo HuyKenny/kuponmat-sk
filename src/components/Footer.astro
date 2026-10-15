@@ -1,0 +1,41 @@
+---
+import { t } from '../i18n/sk';
+import type { CategoryView, StoreView } from '../lib/server/repo';
+interface Props { stores: StoreView[]; categories: CategoryView[]; cookieSettings: boolean }
+const { stores, categories, cookieSettings } = Astro.props;
+const year = new Date().getFullYear();
+---
+<footer class="km-footer">
+  <div class="km-container">
+    <div class="km-footer-grid">
+      <div class="km-footer-brand">
+        <img src="/assets/logo.svg" width="160" height="38" alt={t.brandLogoAlt} loading="lazy" decoding="async" />
+        <p>{t.footer.about}</p>
+      </div>
+      {stores.length > 0 && (
+        <div>
+          <h2>{t.footer.stores}</h2>
+          <ul>{stores.map((s) => <li><a href={`/obchod/${s.slug}/`}>{s.name}</a></li>)}</ul>
+        </div>
+      )}
+      {categories.length > 0 && (
+        <div>
+          <h2>{t.footer.categories}</h2>
+          <ul>{categories.map((c) => <li><a href={`/kupony/${c.slug}/`}>{c.name}</a></li>)}</ul>
+        </div>
+      )}
+      <div>
+        <h2>{t.footer.site}</h2>
+        <ul>{t.footer.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </div>
+    </div>
+    <p class="km-footer-disclosure">{t.footer.disclosure}</p>
+    <div class="km-footer-bottom">
+      <div>{t.footer.copyright(year)}</div>
+      <ul class="km-footer-links">
+        {t.footer.legal.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {cookieSettings && <li><button type="button" class="km-link-btn" data-km-cookie-settings>{t.footer.cookies}</button></li>}
+      </ul>
+    </div>
+  </div>
+</footer>

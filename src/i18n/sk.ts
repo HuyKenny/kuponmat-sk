@@ -12,7 +12,7 @@ export const t = {
   homeAria: 'Kuponmat — úvodná stránka',
   mainMenu: 'Hlavné menu',
   breadcrumbAria: 'Navigácia',
-  home: 'Domov',
+  homeCrumb: 'Domov',
 
   search: {
     label: 'Hľadať obchod',

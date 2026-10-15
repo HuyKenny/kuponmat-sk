@@ -1,0 +1,15 @@
+---
+/** Flyer tile (port of km_letak_dlazdice). */
+import type { FlyerView } from '../lib/server/repo';
+import { logoUrl } from '../lib/server/site';
+interface Props { flyer: FlyerView; today: string; eager?: boolean }
+const { flyer: f, today, eager = false } = Astro.props;
+const state = f.valid_from > today ? 'upcoming' : f.valid_to < today ? 'expired' : 'current';
+const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
+---
+<a class={`km-letak-dlazdice${state === 'expired' ? ' km-letak-dlazdice--stary' : ''}`} href={`/letak/${f.slug}/`}>
+  {state === 'upcoming' && <span class="km-letak-stitek">od {dm(f.valid_from)}</span>}
+  {f.cover_key && <img src={logoUrl(f.cover_key)!} width="1200" height="1700" alt={f.title} {...(eager ? { fetchpriority: 'high', decoding: 'async' } : { loading: 'lazy', decoding: 'async' })} />}
+  <span class="km-letak-dlazdice-titul">{f.title}</span>
+  <span class="km-letak-dlazdice-platnost">{dm(f.valid_from)} – {dm(f.valid_to)}</span>
+</a>

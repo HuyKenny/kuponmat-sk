@@ -1,0 +1,184 @@
+---
+/** Store page (port of taxonomy-coupon-store.php). Existing store without offers = 200 with an empty state; unknown store = 404. */
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import CouponRow from '../../../components/CouponRow.astro';
+import Faq from '../../../components/Faq.astro';
+import NotFound from '../../../components/NotFound.astro';
+import StoreLogo from '../../../components/StoreLogo.astro';
+import { t } from '../../../i18n/sk';
+import { site, logoUrl } from '../../../lib/server/site';
+import { dedupeOffers } from '../../../lib/server/repo';
+import { groupOffers, valueStub, expiryLabel, cleanTitle } from '../../../lib/core/offer-view';
+import { dmy, monthYear } from '../../../lib/core/dates';
+import { escapeHtml, joinAnd } from '../../../lib/core/text';
+import { formatEur } from '../../../lib/core/money';
+import { storeFaq, storeIntro } from '../../../lib/server/store-content';
+
+const s = site();
+const slug = Astro.params.slug ?? '';
+const store = /^[a-z0-9-]{1,90}$/.test(slug) ? await s.repo.storeBySlug(slug) : null;
+if (!store) Astro.response.status = 404;
+
+const data = store
+  ? await (async () => {
+      const [offers, cats, related, chain, link, updated] = await Promise.all([
+        s.repo.storeOffers(store.id),
+        s.repo.storeCategories(store.id),
+        s.repo.relatedStores(store.id, store.kind, 24),
+        s.repo.chainForStore(store.id),
+        s.repo.storeCampaignLink(store.id, store.preferred_campaign_id),
+        s.repo.storeUpdatedAt(store.id),
+      ]);
+      const pref = new Map([[store.id, store.preferred_campaign_id]]);
+      const active = dedupeOffers(offers.active, pref);
+      return { active, upcoming: offers.upcoming, ended: offers.ended, cats, related, chain, link, updated };
+    })()
+  : null;
+
+const name = store?.name ?? '';
+const casino = store?.kind === 'casino';
+const groups = data ? groupOffers(data.active) : null;
+const labels = t.store.groups(name);
+const faq = store && data ? storeFaq(store, data.active) : [];
+const title = store ? store.seo_title || `${t.store.seoTitle(name, monthYear(s.now))}` : '';
+const desc = store ? store.seo_description || t.store.seoDesc(name, data!.active.length) : '';
+const visitHref = store && data?.link ? `/go/s/${store.slug}/` : store?.homepage_url ?? null;
+const visitRel = data?.link ? 'nofollow sponsored' : 'nofollow noopener';
+const itemList = data && data.active.length
+  ? { '@context': 'https://schema.org', '@type': 'ItemList', name: t.store.listHeading(name, store!.kind), numberOfItems: data.active.length, itemListElement: data.active.slice(0, 30).map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: cleanTitle(o.title) })) }
+  : null;
+---
+{!store || !data ? <NotFound /> : (
+<Base title={title} description={desc} pageType="store" merchant={store.slug} current="/obchody/" jsonLd={itemList ? [itemList] : []} ogImage={logoUrl(store.logo_key)}>
+  <main>
+    <div class="km-container">
+      <Breadcrumbs site={s.siteUrl} items={[[t.store.crumbs, '/obchody/'], [name, '']]} />
+
+      <div class="km-store-header">
+        <div class="km-store-header-logo">
+          <StoreLogo logoKey={store.logo_key} w={store.logo_w} h={store.logo_h} name={name} eager cls="km-store-logo-main" />
+        </div>
+        <div class="km-store-header-info">
+          <h1>{t.store.h1(name, store.kind)}</h1>
+          <div class="km-store-meta">
+            <span class="store-count">{t.store.active(data.active.length)}</span>
+            {data.updated && <span class="km-store-updated">{t.store.updated(dmy(data.updated))}</span>}
+          </div>
+          <p class="km-store-intro">{storeIntro(store, data.active)}</p>
+          {store.intro && <p class="km-store-header-desc">{store.intro}</p>}
+          {casino && <p class="km-kasina-warn">{t.store.casinoWarn}</p>}
+        </div>
+        {visitHref && (
+          <div class="km-store-header-actions">
+            <a href={visitHref} class="km-visit-store" rel={visitRel} target="_blank">
+              {t.cta.visitStore}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            </a>
+          </div>
+        )}
+      </div>
+
+      <h2 class="km-coupon-list-heading">{t.store.listHeading(name, store.kind)}</h2>
+      {groups ? groups.map((g) => (
+        <Fragment>
+          <h2 class="km-coupon-group-heading">{labels[g.key]} <span class="km-coupon-group-count">({g.items.length})</span></h2>
+          <div class="km-coupon-list">{g.items.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_list" />)}</div>
+        </Fragment>
+      )) : (
+        <div class="km-coupon-list">
+          {data.active.length ? data.active.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_list" />) : (
+            <div class="km-store-empty"><h3>{t.store.empty}</h3><p>{t.store.emptyHint}</p></div>
+          )}
+        </div>
+      )}
+
+      {data.upcoming.length > 0 && (
+        <section class="km-section">
+          <h2>{t.store.upcoming(name)}</h2>
+          <div class="km-coupon-list">{data.upcoming.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_upcoming" />)}</div>
+        </section>
+      )}
+
+      {data.active.length > 0 && !casino && (
+        <div class="km-howto">
+          <strong>{t.store.howto}</strong>
+          <ol>{t.store.howtoSteps(name).map((x) => <li>{x}</li>)}</ol>
+        </div>
+      )}
+
+      {data.ended.length > 0 && (
+        <section class="km-expired-section">
+          <h2>{t.store.recentlyEnded(name)}</h2>
+          <p class="km-section-sub">{t.store.recentlyEndedSub}</p>
+          <div class="km-coupon-list">{data.ended.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_ended" />)}</div>
+        </section>
+      )}
+
+      <div class="km-store-description">
+        {store.description_html && <Fragment set:html={store.description_html} />}
+        {data.active.length > 0 && !casino && (
+          <Fragment>
+            <h2>Prehľad ponúk {name}</h2>
+            <div class="km-offer-table-wrap">
+              <table class="km-offer-table">
+                <thead><tr><th scope="col">Ponuka</th><th scope="col">Hodnota</th><th scope="col">Platnosť</th></tr></thead>
+                <tbody>
+                  {data.active.slice(0, 12).map((o) => (
+                    <tr><td>{cleanTitle(o.title)}</td><td>{valueStub(o).big}</td><td>{expiryLabel(o, s.now).text}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Fragment>
+        )}
+        {store.free_shipping_from_minor !== null && <p>Doprava zadarmo v obchode {name}: pri objednávke od {formatEur(store.free_shipping_from_minor)} (údaj obchodu pre Slovensko).</p>}
+      </div>
+
+      {faq.length > 0 && (
+        <section class="km-store-faq">
+          <h2>{t.store.faq(name, casino)}</h2>
+          <Faq items={faq} />
+        </section>
+      )}
+
+      {data.cats.length > 0 && (
+        <p class="km-store-cat-links" set:html={data.cats.length === 1
+          ? t.store.catLinks1(`<a href="/kupony/${data.cats[0]!.slug}/">${escapeHtml(data.cats[0]!.name)}</a>`, casino)
+          : t.store.catLinksN(joinAnd(data.cats.slice(0, 6).map((c) => `<a href="/kupony/${c.slug}/">${escapeHtml(c.name)}</a>`)))} />
+      )}
+
+      {store.location && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(store.location) && (
+        <div class="km-store-map-card">
+          <div class="km-store-map-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
+            {t.store.map}
+          </div>
+          <div class="km-store-map"><iframe src={`https://maps.google.com/maps?q=${encodeURIComponent(store.location)}&z=13&output=embed`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" title={t.store.mapTitle(name)}></iframe></div>
+        </div>
+      )}
+
+      {data.chain && data.chain.current > 0 && (
+        <section class="km-store-related">
+          <h2>{t.store.flyer(name)}</h2>
+          <p>{t.store.flyerText} <a href={`/letaky/${data.chain.slug}/`}>{t.store.flyerLink(data.chain.name)}</a></p>
+        </section>
+      )}
+
+      {data.related.length > 0 && (
+        <section class="km-store-related">
+          <h2>{casino ? t.store.relatedCasino : t.store.related}</h2>
+          <div class="km-store-related-grid">
+            {data.related.map((r) => (
+              <a href={`/obchod/${r.slug}/`} class="km-store-related-card">
+                <StoreLogo logoKey={r.logo_key} w={r.logo_w} h={r.logo_h} name={r.name} cls="km-store-logo-related" />
+                <span class="km-store-related-name">{r.name}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  </main>
+</Base>
+)}
