@@ -12,7 +12,8 @@ export default defineConfig({
   }),
   // No Astro sessions: they would provision a KV namespace we do not need.
   session: false,
-  trailingSlash: 'always',
+  // 'ignore' so /media/x.png works; pages get their canonical trailing slash via a 301 in src/middleware.ts.
+  trailingSlash: 'ignore',
   build: { format: 'directory', inlineStylesheets: 'never' },
   // Same-origin checks for POST are done in our own middleware (CSRF token + Origin), see src/lib/server/csrf.ts.
   security: { checkOrigin: false },
