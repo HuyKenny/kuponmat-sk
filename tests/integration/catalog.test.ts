@@ -101,6 +101,8 @@ describe('catalog import', () => {
     expect(restrictedReason('Seznamka EliteDate', 'elitedate.sk')).toBe('zoznamka');
     expect(restrictedReason('Tipsport kasino', 'tipsport.sk')).toBe('hazard');
     expect(restrictedReason('Vimax.sk', 'vimax.sk')).toBe('obsah pre dospelých');
+    expect(restrictedReason('Isexshop', 'isexshop.sk')).toBe('obsah pre dospelých');
     expect(restrictedReason('Footshop.sk', 'footshop.sk', ['Móda'])).toBeNull();
+    expect(restrictedReason('Kondela', 'kondela.sk')).toBeNull();
   });
 });

@@ -1,0 +1,26 @@
+{
+  "note": "Editorial Slovak translations of real network offers (codes, amounts and dates kept as in the source). Applied by scripts/apply-translations.ts; only offers whose SK validity is evidenced by the network (SK domain or SK-targeted).",
+  "offers": [
+    { "id": 10, "store": "DAKA", "title": "Zľava 5 % s kódom CJ5" },
+    { "id": 205, "store": "Diablochairs", "title": "Zľava na vybrané stoličky Diablo až 30 %" },
+    { "id": 200, "store": "Dermacol", "title": "2+2 zdarma na dekoratívnu kozmetiku" },
+    { "id": 35, "store": "Ecomodi", "title": "Zľava 20 % na celý sortiment okrem kategórie Výpredaj Krivky a Siluety" },
+    { "id": 24, "store": "Ecomodi", "title": "Získajte 10 % zľavu na všetky produkty s kódom ECOMODI10" },
+    { "id": 50, "store": "Ecosupplements", "title": "5 % zľava na všetko (vrátane zľavnených produktov)" },
+    { "id": 54, "store": "Leo Express", "title": "Zľava 10 % v triede Economy v tarife Dospelý. Platí na komerčné vlakové spoje do 31. 12. 2026" },
+    { "id": 85, "store": "Manboxeo", "title": "Doručenie Packetou na adresu alebo výdajné miesto zadarmo od 150 €" },
+    { "id": 23, "store": "Namotorku", "title": "Zľava 7 % na všetko" },
+    { "id": 58, "store": "Nature's Finest", "title": "Víkendová ponuka 23. – 25. októbra 2026: pri objednávke nad 20 € darček Pumpkin Spice Latte (v hodnote 14,90 €) s kódom TREAT", "description": "Platí od 23. do 25. októbra 2026 na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 59, "store": "Nature's Finest", "title": "Singles Day, 11. novembra 2026: zľava 11 % na všetky objednávky bez minimálnej hodnoty s kódom SINGLESDAY11", "description": "Platí len 11. novembra 2026 na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 60, "store": "Nature's Finest", "title": "Singles Day: zľava 33 % pri objednávke nad 70 € s kódom SINGLESDAY33", "description": "Platí len 11. novembra 2026 (00:00 – 23:59 CET) na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 61, "store": "Nature's Finest", "title": "Víkendová ponuka: doprava zadarmo pri všetkých objednávkach s kódom SHIPFREE", "description": "Platí od 13. do 15. novembra 2026 (CET) na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 62, "store": "Nature's Finest", "title": "Singles Day, 11. novembra 2026: zľava 22 % pri objednávke nad 40 € s kódom SINGLESDAY22", "description": "Platí len 11. novembra 2026 na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 63, "store": "Nature's Finest", "title": "Black Friday: zľava 30 % s kódom BF30", "description": "Platí len 27. novembra 2026 (00:00 – 23:59 CET) na naturesfinest.sk. Kód zadajte v košíku." },
+    { "id": 209, "store": "Nature's Finest", "title": "Halloweensky výpredaj: zľavy až 50 %", "description": "Platí od 19. októbra do 1. novembra 2026 (CET) na naturesfinest.sk. Kód netreba, zľavnené ceny sú na stránke ponuky." },
+    { "id": 32, "store": "Rajapack", "title": "Darček na Halloween: bonbóny Haribo pri nákupe nad 250 €" },
+    { "id": 45, "store": "Rajapack", "title": "Darček k nákupu nad 450 €: Adventný kalendár Lindt" },
+    { "id": 49, "store": "Tierraverde", "title": "Zľava 4 € pri nákupe nad 40 € na všetky produkty (kód AFFIL10)" },
+    { "id": 147, "store": "Vivantis", "title": "Adventné kozmetické kalendáre" },
+    { "id": 82, "store": "Rehabilitacnipomucky", "title": "Zľava 7 % na všetko okrem kompenzačných pomôcok a Therabandu" }
+  ]
+}
