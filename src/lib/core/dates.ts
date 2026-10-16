@@ -119,3 +119,9 @@ export function monthYear(ts: number, tz = DISPLAY_TZ): string {
 export function nowUnix(): number {
   return Math.floor(Date.now() / 1000);
 }
+
+/** Flyer validity text: "14. 10. – 20. 10." or, when the chain gives only a start date (Lidl SK), "od 12. 10." — never an invented end. */
+export function flyerSpan(from: string, to: string, derived: boolean | number): string {
+  const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
+  return derived ? `od ${dm(from)}` : `${dm(from)} – ${dm(to)}`;
+}
