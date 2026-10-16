@@ -16,7 +16,7 @@ const now = Math.floor(Date.now() / 1000);
 const rows = await db.all<{ id: number; store: string; target_url: string; tracking_url: string | null; deeplink_template: string | null }>(
   `SELECT o.id, s.name AS store, o.target_url, c.tracking_url, c.deeplink_template
    FROM offers o JOIN stores s ON s.id = o.store_id
-   JOIN campaigns c ON c.id = (SELECT c2.id FROM campaigns c2 WHERE c2.store_id = s.id AND c2.market = 'sk' AND c2.approval_status = 'approved' AND c2.coupon_allowed != 'no' AND (c2.tracking_url IS NOT NULL OR c2.deeplink_template IS NOT NULL) ORDER BY c2.priority DESC, c2.id LIMIT 1)
+   JOIN campaigns c ON c.id = (SELECT c2.id FROM campaigns c2 WHERE c2.store_id = s.id AND c2.market = 'sk' AND c2.approval_status = 'approved' AND (c2.tracking_url IS NOT NULL OR c2.deeplink_template IS NOT NULL) ORDER BY c2.priority DESC, c2.id LIMIT 1)
    WHERE o.market = 'sk' AND o.link_status = 'non_affiliate_intentional' AND o.target_url IS NOT NULL AND o.publish_status IN ('published', 'review')`,
 );
 const stmts: Array<{ sql: string; params: Array<string | number> }> = [];

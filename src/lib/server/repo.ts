@@ -206,12 +206,13 @@ export class Repo {
     return ids.map((i) => by.get(i)).filter((x): x is StoreView => !!x);
   }
 
-  /** Approved campaign of a store that can produce a tracked link (store-level "Navštíviť obchod"). */
+  /** Approved campaign of a store that can produce a tracked link (store-level "Navštíviť obchod").
+   *  Also campaigns that forbid coupon sites: the store page carries no coupons for them, and the editor wants the commission on plain visits (16. 10. 2026). */
   async storeCampaignLink(storeId: number, preferredId: number | null) {
     return this.db.first<{ id: number; network_id: string; tracking_url: string | null; deeplink_template: string | null }>(
       `SELECT id, network_id, tracking_url, deeplink_template FROM campaigns
-       WHERE store_id = ? AND market = ? AND approval_status = 'approved' AND coupon_allowed != 'no' AND (tracking_url IS NOT NULL OR deeplink_template IS NOT NULL)
-       ORDER BY (id = ?) DESC, priority DESC, id LIMIT 1`,
+       WHERE store_id = ? AND market = ? AND approval_status = 'approved' AND (tracking_url IS NOT NULL OR deeplink_template IS NOT NULL)
+       ORDER BY (coupon_allowed != 'no') DESC, (id = ?) DESC, priority DESC, id LIMIT 1`,
       [storeId, this.market, preferredId ?? 0],
     );
   }
