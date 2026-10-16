@@ -41,16 +41,21 @@ const casino = store?.kind === 'casino';
 const groups = data ? groupOffers(data.active) : null;
 const labels = t.store.groups(name);
 const faq = store && data ? storeFaq(store, data.active) : [];
-const title = store ? store.seo_title || `${t.store.seoTitle(name, monthYear(s.now))}` : '';
-const desc = store ? store.seo_description || t.store.seoDesc(name, data!.active.length) : '';
+// SERP title/description are generated from live data (brand + "zľavový kód" + month + count) — the editorial seo_title/seo_description
+// rarely contain the money query. They are used only for casino stores, where the generated wording does not fit.
+const title = store ? (casino && store.seo_title ? store.seo_title : t.store.serpTitle(name, monthYear(s.now), data!.active.length)) : '';
+const desc = store ? (casino && store.seo_description ? store.seo_description : t.store.serpDesc(name, data!.active.length, data!.updated ? dmy(data!.updated) : null)) : '';
 const visitHref = store && data?.link ? `/go/s/${store.slug}/` : store?.homepage_url ?? null;
 const visitRel = data?.link ? 'nofollow sponsored' : 'nofollow noopener';
 const itemList = data && data.active.length
   ? { '@context': 'https://schema.org', '@type': 'ItemList', name: t.store.listHeading(name, store!.kind), numberOfItems: data.active.length, itemListElement: data.active.slice(0, 30).map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: cleanTitle(o.title) })) }
   : null;
+const webPage = store && data
+  ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url: `${s.siteUrl}/obchod/${store.slug}/`, inLanguage: 'sk-SK', ...(data.updated ? { dateModified: new Date(data.updated * 1000).toISOString() } : {}), isPartOf: { '@type': 'WebSite', name: 'Kuponmat.sk', url: s.siteUrl + '/' }, about: { '@type': 'Organization', name, ...(store.homepage_url ? { url: store.homepage_url } : {}) } }
+  : null;
 ---
 {!store || !data ? <NotFound /> : (
-<Base title={title} description={desc} pageType="store" merchant={store.slug} current="/obchody/" jsonLd={itemList ? [itemList] : []} ogImage={logoUrl(store.logo_key)}>
+<Base title={title} description={desc} pageType="store" merchant={store.slug} current="/obchody/" jsonLd={[...(itemList ? [itemList] : []), webPage]} ogImage={logoUrl(store.logo_key)}>
   <main>
     <div class="km-container">
       <Breadcrumbs site={s.siteUrl} items={[[t.store.crumbs, '/obchody/'], [name, '']]} />

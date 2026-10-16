@@ -10,6 +10,7 @@ import { t } from '../../i18n/sk';
 import { categoriesCached, popularStores, site } from '../../lib/server/site';
 import { pageParam, withParams } from '../../lib/server/page';
 import { dedupeOffers } from '../../lib/server/repo';
+import { monthYear } from '../../lib/core/dates';
 
 const s = site();
 const typRaw = Astro.url.searchParams.get('typ');
@@ -32,10 +33,10 @@ const faq = [
 ];
 ---
 {bad || notFoundPage ? <NotFound /> : (
-<Base title={`${t.coupons.h1}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}${t.seo.suffix}`} description={t.coupons.intro} noindex={noindex} canonical={noindex ? withParams('/zlavove-kupony/', { typ, strana: page }) : '/zlavove-kupony/'} pageType="coupons">
+<Base title={`Zľavové kupóny a kódy ${monthYear(s.now)} – ${total} ponúk${(page ?? 1) > 1 ? ` – strana ${page}` : ''}${t.seo.suffix}`} description={`${total} aktuálnych zľavových kupónov, zľavových kódov a akcií zo slovenských e-shopov. Platnosť a podmienky podľa obchodu, skončené ponuky schovávame.`} noindex={noindex} canonical={noindex ? withParams('/zlavove-kupony/', { typ, strana: page }) : '/zlavove-kupony/'} pageType="coupons">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.coupons.title, '']]} />
-    <h1 class="km-page-title">{t.coupons.h1}</h1>
+    <h1 class="km-page-title">Zľavové kupóny a zľavové kódy</h1>
     <p class="km-intro-text">{t.coupons.intro}</p>
     <div class="km-filter-bar">
       <a href="/zlavove-kupony/" class={!typ ? 'active' : undefined}>{t.coupons.filters.all}</a>
