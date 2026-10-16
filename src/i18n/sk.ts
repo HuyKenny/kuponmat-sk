@@ -179,7 +179,7 @@ export const t = {
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
     /** SERP title: brand + the money query ("zľavový kód") + month (freshness) + count; trimmed to ~60 characters. */
     serpTitle: (name: string, month: string, n: number) => {
-      const full = n > 0 ? `${name} zľavový kód ${month} – ${n} ${plural(n, 'kupón', 'kupóny', 'kupónov')} a akcií` : `${name} zľavový kód a kupóny | ${month}`;
+      const full = n > 0 ? `${name} zľavový kód ${month} – ${n} ${plural(n, 'ponuka', 'ponuky', 'ponúk')}` : `${name} zľavový kód a kupóny | ${month}`;
       if (full.length <= 62) return full;
       const mid = `${name} zľavový kód ${month}`;
       return mid.length <= 62 ? mid : `${name} zľavový kód a kupóny`;
