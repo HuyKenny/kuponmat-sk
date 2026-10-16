@@ -1,7 +1,7 @@
 ---
 /** Flyer tile (port of km_letak_dlazdice). */
 import type { FlyerView } from '../lib/server/repo';
-import { logoUrl } from '../lib/server/site';
+import { logoUrl, thumbKey } from '../lib/server/site';
 import { flyerSpan } from '../lib/core/dates';
 interface Props { flyer: FlyerView; today: string; eager?: boolean }
 const { flyer: f, today, eager = false } = Astro.props;
@@ -10,7 +10,7 @@ const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(
 ---
 <a class={`km-letak-dlazdice${state === 'expired' ? ' km-letak-dlazdice--stary' : ''}`} href={`/letak/${f.slug}/`}>
   {state === 'upcoming' && <span class="km-letak-stitek">od {dm(f.valid_from)}</span>}
-  {f.cover_key && <img src={logoUrl(f.cover_key)!} width="1200" height="1700" alt={f.title} {...(eager ? { fetchpriority: 'high', decoding: 'async' } : { loading: 'lazy', decoding: 'async' })} />}
+  {f.cover_key && <img src={logoUrl(f.has_thumbs ? thumbKey(f.cover_key) : f.cover_key)!} width={f.has_thumbs ? 480 : 1200} height={f.has_thumbs ? 680 : 1700} alt={f.title} {...(eager ? { fetchpriority: 'high', decoding: 'async' } : { loading: 'lazy', decoding: 'async' })} />}
   <span class="km-letak-dlazdice-titul">{f.title}</span>
   <span class="km-letak-dlazdice-platnost">{flyerSpan(f.valid_from, f.valid_to, f.end_derived)}</span>
 </a>
