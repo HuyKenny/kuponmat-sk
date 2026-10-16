@@ -16,7 +16,7 @@ const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
-const base = /^DOGNET_DEEPLINK_BASE_BOLT_DEGIRO_REVOLUT=(.+)$/m.exec(readFileSync('/home/kenny/ai/credentials/.kuponmat-sk-credentials.env', 'utf8'))?.[1]?.trim();
+const base = /^DOGNET_DEEPLINK_BASE_BOLT_DEGIRO_REVOLUT=(.+)$/m.exec(readFileSync('/home/kenny/ai/credentials/.kuponmat-sk-credentials.env', 'utf8'))?.[1]?.trim().replace(/^["']|["']$/g, '');
 if (!base || !base.includes('{url}')) throw new Error('DOGNET_DEEPLINK_BASE_BOLT_DEGIRO_REVOLUT missing in credentials');
 const SHOPS = [
   { name: 'Bolt', domain: 'bolt.eu', home: 'https://bolt.eu/sk-sk/', kind: 'service' },

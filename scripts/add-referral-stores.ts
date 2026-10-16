@@ -15,7 +15,7 @@ const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
 const env = readFileSync('/home/kenny/ai/credentials/.kuponmat-sk-credentials.env', 'utf8');
-const get = (k: string) => new RegExp(`^${k}=(.+)$`, 'm').exec(env)?.[1]?.trim();
+const get = (k: string) => new RegExp(`^${k}=(.+)$`, 'm').exec(env)?.[1]?.trim().replace(/^["']|["']$/g, '');
 // slugs pinned to the homepage (featured + top priority → first in the homepage coupon lists and hero)
 const PINNED = new Set(['bolt', 'wolt']);
 const SHOPS = [
