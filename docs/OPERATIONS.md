@@ -54,3 +54,12 @@ Pozor: limity D1 a CPU jsou sdílené s hlidamo/pokector (viz paměť „D1 čte
 - [ ] Právní texty zkontrolované, kontaktní e-mail funkční
 - [ ] `pnpm verify:secrets`, `pnpm verify:cz-untouched`, e2e suite zelená
 - [ ] GSC property `kuponmat.sk` + odeslání sitemapy (`/sitemap.xml`)
+
+## SEO a výkon (audit 16. 10. 2026)
+Změřeno před → po (mobil, Playwright): obrázky `/obchody/` 1 473 → 485 KB, home 686 → 92 KB, obchod 267 → 11 KB; LCP 0,3–0,5 s, CLS 0. Crawl 335 URL: 0 chyb, 0 duplicit title/description.
+- Cloudflare zóna: `always_use_https=on`, `min_tls_version=1.2`, `email_obfuscation=off` (HTTP → 301 na HTTPS).
+- `public/_headers`: fonty `immutable` rok, `/assets/*` 30 dní; loga v R2 mají neměnný klíč (`immutable`).
+- Loga: `scripts/optimize-logos.py` (max 360×144, PNG/paleta), `trim-logos.py` (okraje), `upgrade-logos.ts` (ostřejší z webu obchodu). Po přidání nových log pustit všechny tři (idempotentní).
+- Sitemap má `xhtml:link` hreflang u ověřených párů; písmena s < 6 obchody a prázdné kategorie jsou `noindex` a nejsou v sitemapě; `/blog/` je `noindex`, dokud nemá článek.
+- Titulek > 62 znaků se zkrátí o koncovku „ | …“; `og:image` výchozí 1200×630 (`public/assets/og-default.png`), `twitter:card` large, `Organization` JSON-LD na homepage, `x-default` hreflang.
+- Mimo kód: GSC property `kuponmat.sk` + sitemapa, Bing Webmaster (nelze přes API bez ověření).

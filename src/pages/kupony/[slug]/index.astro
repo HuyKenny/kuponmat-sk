@@ -39,11 +39,11 @@ if (cat && !faq.length && !casino) {
     { q: `Koľko kupónov v kategórii ${cat.name} je teraz platných?`, a: total > 0 ? `Momentálne evidujeme ${total} platných ponúk z ${stores.filter((x) => x.active > 0).length} obchodov.` : 'Momentálne tu nie je žiadna platná ponuka. Ponuky sledujeme priebežne.' },
   ];
 }
-const noindex = (page ?? 1) > 1;
+const noindex = (page ?? 1) > 1 || total === 0; // an empty category is a thin page: keep it out of the index until it has an offer
 const itemList = offers.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: cat ? t.categories.h1cat(cat.name) : '', numberOfItems: offers.length, itemListElement: offers.map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: cleanTitle(o.title) })) } : null;
 ---
 {bad || !cat ? <NotFound /> : (
-<Base title={`${cat.seo_title || t.categories.seoTitle(cat.name, monthYear(s.now))}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}`} description={cat.seo_description || t.categories.seoDesc(cat.name, total)} noindex={noindex || casino} canonical={noindex ? withParams(`/kupony/${cat.slug}/`, { strana: page }) : `/kupony/${cat.slug}/`} pageType="category" merchant={cat.slug} current="/kategorie/" jsonLd={itemList ? [itemList] : []}>
+<Base title={`${cat.seo_title || t.categories.seoTitle(cat.name, monthYear(s.now))}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}`} description={cat.seo_description || `${total > 0 ? t.categories.seoDesc(cat.name, total) : `Kategória ${cat.name}: zľavové kódy a akcie e-shopov priebežne dopĺňame. Pozrite si ostatné kategórie a obchody.`}${stores.length ? ` Obchody: ${stores.slice(0, 3).map((x) => x.name).join(', ')}.` : ''}`} noindex={noindex || casino} canonical={noindex ? withParams(`/kupony/${cat.slug}/`, { strana: page }) : `/kupony/${cat.slug}/`} pageType="category" merchant={cat.slug} current="/kategorie/" jsonLd={itemList ? [itemList] : []}>
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[['Kupóny', '/zlavove-kupony/'], [cat.name, '']]} />
     <div class="km-store-header">
@@ -70,7 +70,14 @@ const itemList = offers.length ? { '@context': 'https://schema.org', '@type': 'I
         <div class="km-coupon-list">{ended.map((o) => <CouponRow offer={o} now={s.now} placement="category_ended" />)}</div>
       </section>
     )}
-    {cat.description_html && <div class="km-store-content km-cat-content" set:html={cat.description_html} />}
+    {cat.description_html ? <div class="km-store-content km-cat-content" set:html={cat.description_html} /> : (!casino && stores.length > 0 && (
+      <div class="km-store-content km-cat-content">
+        <h2>Ako nakupovať lacnejšie v kategórii {cat.name}</h2>
+        <p>V kategórii {cat.name} sledujeme {stores.length} {stores.length === 1 ? 'obchod' : stores.length < 5 ? 'obchody' : 'obchodov'}{total > 0 ? ` a práve evidujeme ${total} platných ponúk` : ''}. Ponuky preberáme od obchodov a affiliate sietí; platnosť a podmienky uvádzame tak, ako ich zverejnil obchod, preto si ich pred nákupom overte v košíku.</p>
+        <p>Najčastejšie sa oplatí porovnať obchody {stores.slice(0, 4).map((x) => x.name).join(', ')}. Pri každom nájdete samostatnú stránku s aktuálnymi kupónmi, podmienkami dopravy a odpoveďami na časté otázky.</p>
+        <p>Kód zo zoznamu skopírujete tlačidlom „Získať kód“ a vložíte ho v košíku do poľa pre zľavový kód. Ak ponuka kód nevyžaduje, stačí otvoriť obchod cez odkaz na tejto stránke.</p>
+      </div>
+  ))}
     {faq.length > 0 && <div class="km-store-faq km-cat-faq"><h2>Časté otázky</h2><Faq items={faq} /></div>}
   </div></main>
 </Base>

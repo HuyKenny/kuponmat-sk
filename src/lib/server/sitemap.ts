@@ -5,18 +5,28 @@
 import { escapeHtml } from '../core/text';
 import { letterOf, type Site } from './site';
 
-export interface UrlEntry { loc: string; lastmod?: number | null }
+export interface UrlEntry { loc: string; lastmod?: number | null; /** verified kuponmat.cz twin (hreflang cs-CZ) */ cz?: string | undefined }
 
 export function urlset(entries: UrlEntry[]): string {
   const body = entries
-    .map((e) => `<url><loc>${escapeHtml(e.loc)}</loc>${e.lastmod ? `<lastmod>${new Date(e.lastmod * 1000).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`)
+    .map((e) => `<url><loc>${escapeHtml(e.loc)}</loc>${e.lastmod ? `<lastmod>${new Date(e.lastmod * 1000).toISOString().slice(0, 10)}</lastmod>` : ''}${e.cz ? `<xhtml:link rel="alternate" hreflang="sk-SK" href="${escapeHtml(e.loc)}"/><xhtml:link rel="alternate" hreflang="cs-CZ" href="${escapeHtml(e.cz)}"/>` : ''}</url>`)
     .join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${body}</urlset>\n`;
 }
 
 export function sitemapIndex(locs: Array<{ loc: string; lastmod: number | null }>): string {
   const body = locs.map((l) => `<sitemap><loc>${escapeHtml(l.loc)}</loc>${l.lastmod ? `<lastmod>${new Date(l.lastmod * 1000).toISOString().slice(0, 10)}</lastmod>` : ''}</sitemap>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>\n`;
+}
+
+/** Verified (both sides) hreflang twins: SK path → CZ URL. */
+async function czTwins(s: Site): Promise<Map<string, string>> {
+  try {
+    const rows = await s.db.all<{ sk_path: string; cz_url: string }>("SELECT sk_path, cz_url FROM hreflang_pairs WHERE market = ? AND status = 'verified_both'", [s.market]);
+    return new Map(rows.map((r) => [r.sk_path, r.cz_url]));
+  } catch {
+    return new Map();
+  }
 }
 
 export async function storeEntries(s: Site): Promise<UrlEntry[]> {
@@ -25,23 +35,28 @@ export async function storeEntries(s: Site): Promise<UrlEntry[]> {
      FROM stores s WHERE s.market = ? AND s.status = 'published' AND s.kind != 'casino' ORDER BY s.slug`,
     [s.market],
   );
-  return rows.map((r) => ({ loc: `${s.siteUrl}/obchod/${r.slug}/`, lastmod: r.t }));
+  const tw = await czTwins(s);
+  return rows.map((r) => ({ loc: `${s.siteUrl}/obchod/${r.slug}/`, lastmod: r.t, cz: tw.get(`/obchod/${r.slug}/`) }));
 }
 
 export async function pageEntries(s: Site): Promise<UrlEntry[]> {
   const latest = await s.db.first<{ t: number | null }>("SELECT MAX(updated_at) AS t FROM offers WHERE market = ? AND publish_status = 'published'", [s.market]);
   const t = latest?.t ?? null;
+  const tw = await czTwins(s);
   const out: UrlEntry[] = [
-    { loc: `${s.siteUrl}/`, lastmod: t },
+    { loc: `${s.siteUrl}/`, lastmod: t, cz: tw.get('/') },
     { loc: `${s.siteUrl}/zlavove-kupony/`, lastmod: t },
     { loc: `${s.siteUrl}/obchody/`, lastmod: t },
     { loc: `${s.siteUrl}/kategorie/`, lastmod: t },
     { loc: `${s.siteUrl}/black-friday/`, lastmod: t },
   ];
-  const cats = await s.db.all<{ slug: string; t: number }>("SELECT slug, updated_at AS t FROM categories WHERE market = ? AND status = 'published' AND hidden = 0", [s.market]);
-  for (const c of cats) out.push({ loc: `${s.siteUrl}/kupony/${c.slug}/`, lastmod: Math.max(c.t, t ?? 0) });
+  const cats = await s.db.all<{ slug: string; t: number }>("SELECT slug, updated_at AS t FROM categories c WHERE market = ? AND status = 'published' AND hidden = 0 AND EXISTS (SELECT 1 FROM offers o JOIN store_categories sc ON sc.store_id = o.store_id WHERE sc.category_id = c.id AND o.publish_status = 'published' AND (o.ends_at IS NULL OR o.ends_at > ?))", [s.market, s.now]);
+  for (const c of cats) out.push({ loc: `${s.siteUrl}/kupony/${c.slug}/`, lastmod: Math.max(c.t, t ?? 0), cz: tw.get(`/kupony/${c.slug}/`) });
   const names = await s.db.all<{ name: string }>("SELECT name FROM stores WHERE market = ? AND status = 'published'", [s.market]);
-  for (const l of [...new Set(names.map((n) => letterOf(n.name)))].sort()) out.push({ loc: `${s.siteUrl}/obchody/pismeno/${l === '#' ? '0-9' : l.toLowerCase()}/` });
+  const perLetter = new Map<string, number>();
+  for (const n of names) perLetter.set(letterOf(n.name), (perLetter.get(letterOf(n.name)) ?? 0) + 1);
+  // letters with < 6 shops are noindex (thin) → not in the sitemap either
+  for (const l of [...perLetter.keys()].filter((k) => (perLetter.get(k) ?? 0) >= 6).sort()) out.push({ loc: `${s.siteUrl}/obchody/pismeno/${l === '#' ? '0-9' : l.toLowerCase()}/` });
   const ship = await s.db.first<{ n: number }>("SELECT COUNT(DISTINCT store_id) n FROM offers WHERE market = ? AND publish_status = 'published' AND (discount_kind = 'free_shipping' OR search_norm LIKE '%doprava zadarmo%')", [s.market]);
   if ((ship?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/doprava-zadarmo/`, lastmod: t });
   const best = await s.db.first<{ n: number }>("SELECT COUNT(*) n FROM offers WHERE market = ? AND publish_status = 'published' AND discount_kind = 'percent' AND discount_value BETWEEN 1000 AND 9000", [s.market]);
