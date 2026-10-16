@@ -63,3 +63,9 @@ Změřeno před → po (mobil, Playwright): obrázky `/obchody/` 1 473 → 485 K
 - Sitemap má `xhtml:link` hreflang u ověřených párů; písmena s < 6 obchody a prázdné kategorie jsou `noindex` a nejsou v sitemapě; `/blog/` je `noindex`, dokud nemá článek.
 - Titulek > 62 znaků se zkrátí o koncovku „ | …“; `og:image` výchozí 1200×630 (`public/assets/og-default.png`), `twitter:card` large, `Organization` JSON-LD na homepage, `x-default` hreflang.
 - Mimo kód: GSC property `kuponmat.sk` + sitemapa, Bing Webmaster (nelze přes API bez ověření).
+
+## Letáky (16. 10. 2026)
+Zdroj dat: SK adaptéry v `scripts/kuponmat/letaky/adapters_sk/` (workspace repo) → `km-letaky-sk-sync.py --target production` (WEBP 1200 px → R2 `flyers/{řetězec}/{otisk}/s-NN.webp`, D1 `flyers`/`flyer_pages`/`media`).
+Běží: Kaufland (predajne.kaufland.sk, i dlouhodobé brožury), Billa, Terno, Bauhaus (katalog), Tesco (prohlížeč), Metro (letaky.metro.sk), Coop Jednota (celoslovenské). Dedup přes `flyers.source = 'feed:<otisk>'`; leták bez data platnosti se nepřebírá.
+Nepoužito: Lidl SK (zveřejňuje jen začátek platnosti), OBI (stránka teď nenese odkazy na leták – adaptér vypnutý `_obi.py.disabled`), dm.sk, Makro, KIK (nedostupné/neověřeno).
+Úklid: `km-letaky-sk-uklid.py --target production --smazat` (leták skončený > 45 dní → skrýt + smazat obrázky z R2). Denní cron zatím nenastaven (čeká na povolení trvalé úlohy).
