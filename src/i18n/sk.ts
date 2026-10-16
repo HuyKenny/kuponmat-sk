@@ -184,8 +184,9 @@ export const t = {
       const mid = `${name} zľavový kód ${month}`;
       return mid.length <= 62 ? mid : `${name} zľavový kód a kupóny`;
     },
-    serpDesc: (name: string, n: number, updated: string | null) => {
-      const lead = n > 0 ? `${n} ${plural(n, 'aktuálny kupón', 'aktuálne kupóny', 'aktuálnych kupónov')} a akcií pre ${name}` : `Zľavové kódy a akcie pre ${name}`;
+    serpDesc: (name: string, n: number, updated: string | null, domain: string | null = null) => {
+      const who = domain && !name.toLowerCase().includes(domain.toLowerCase()) ? `${name} (${domain})` : name; // domain spelling = real query ("jysk.sk", "drmax.sk")
+      const lead = n > 0 ? `${n} ${plural(n, 'aktuálny kupón', 'aktuálne kupóny', 'aktuálnych kupónov')} a akcií pre ${who}` : `Zľavové kódy a akcie pre ${who}`;
       const full = `${lead}: zľavový kód, kupón, doprava zadarmo a výpredaj.${updated ? ` Aktualizované ${updated}.` : ''} Podmienky podľa obchodu.`;
       return full.length <= 158 ? full : `${lead}: zľavový kód, kupón, doprava zadarmo.${updated ? ` Aktualizované ${updated}.` : ''}`.slice(0, 158);
     },
