@@ -1,4 +1,6 @@
 /**
+ * (16. 10. 2026, v2: the editor says these three have their OWN referral links, the same as on kuponmat.cz — those are used now (network 'own',
+ * links in credentials: KSK_REFERRAL_*); the Dognet base stays unused for them.)
  * Bolt, DEGIRO and Revolut (kuponmat.cz has them as stores) → kuponmat.sk with the Dognet deeplink base supplied by the editor
  * (credentials/.kuponmat-sk-credentials.env: DOGNET_DEEPLINK_BASE_BOLT_DEGIRO_REVOLUT = https://go.dognet.com/?chid=…&url={url}).
  * Creates brand + published store + an approved manual Dognet campaign (deeplink_template) so the store CTA is our affiliate link.
