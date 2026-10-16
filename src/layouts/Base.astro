@@ -82,7 +82,7 @@ const organization = isHome
     {env === 'local' && <div class="km-env-banner">LOKÁLNE PROSTREDIE — testovacie dáta</div>}
     <Header isHome={isHome} current={current} />
     <slot />
-    <Footer stores={footer.stores} categories={footer.categories} cookieSettings={analytics} />
+    <Footer stores={footer.stores} categories={footer.categories} chains={footer.chains} cookieSettings={analytics} />
     <CodeModal />
     {analytics && <Consent />}
     <script>

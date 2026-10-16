@@ -50,6 +50,13 @@ const visitRel = data?.link ? 'nofollow sponsored' : 'nofollow noopener';
 const itemList = data && data.active.length
   ? { '@context': 'https://schema.org', '@type': 'ItemList', name: t.store.listHeading(name, store!.kind), numberOfItems: data.active.length, itemListElement: data.active.slice(0, 30).map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: cleanTitle(o.title) })) }
   : null;
+// seasonal block: Black Friday is the biggest coupon season; dates are computed, the store's own promo dates are never invented
+const bfNow = new Date(s.now * 1000);
+const bfYear = bfNow.getUTCFullYear();
+const bfNov1 = new Date(Date.UTC(bfYear, 10, 1));
+const bfDay = new Date(Date.UTC(bfYear, 10, 1 + ((4 - bfNov1.getUTCDay() + 7) % 7) + 21 + 1));
+const bfActive = bfNow.getUTCMonth() >= 9 && bfNow.getTime() < bfDay.getTime() + 3 * 86_400_000;
+const bfText = `${bfDay.getUTCDate()}. ${bfDay.getUTCMonth() + 1}. ${bfYear}`;
 const webPage = store && data
   ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url: `${s.siteUrl}/obchod/${store.slug}/`, inLanguage: 'sk-SK', ...(data.updated ? { dateModified: new Date(data.updated * 1000).toISOString() } : {}), isPartOf: { '@type': 'WebSite', name: 'Kuponmat.sk', url: s.siteUrl + '/' }, about: { '@type': 'Organization', name, ...(store.homepage_url ? { url: store.homepage_url } : {}) } }
   : null;
@@ -120,6 +127,12 @@ const webPage = store && data
         </section>
       )}
 
+      {bfActive && !casino && (
+        <section class="km-section km-store-bf">
+          <h2>Black Friday {bfYear} v {name}</h2>
+          <p>Black Friday {bfYear} je v piatok {bfText}. Akcie a kupóny {name} na Black Friday pridávame na túto stránku, len čo ich obchod zverejní – vráťte sa sem, alebo si pozrite <a href="/black-friday/">prehľad Black Friday {bfYear}</a> s ďalšími obchodmi.</p>
+        </section>
+      )}
       <div class="km-store-description">
         {store.description_html && <Fragment set:html={store.description_html} />}
         {data.active.length > 0 && !casino && (

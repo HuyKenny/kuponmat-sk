@@ -56,9 +56,11 @@ export async function popularStores(s: Site, limit: number, requireLogo = true):
     .slice(0, limit);
 }
 
-export async function footerData(s: Site): Promise<{ stores: StoreView[]; categories: CategoryView[] }> {
-  const [stores, cats] = await Promise.all([popularStores(s, 8, false), categoriesCached(s)]);
-  return { stores, categories: cats.filter((c) => !c.hidden && c.active > 0).sort((a, b) => b.active - a.active).slice(0, 8) };
+export async function footerData(s: Site): Promise<{ stores: StoreView[]; categories: CategoryView[]; chains: Array<{ slug: string; name: string }> }> {
+  const [stores, cats, chains] = await Promise.all([popularStores(s, 8, false), categoriesCached(s), s.repo.flyerChains().catch(() => [])]);
+  // chains with a running flyer first (these are the high-demand queries: "lidl leták", "tesco leták", "billa leták")
+  const flyerChains = chains.filter((c) => c.current > 0).slice(0, 8).map((c) => ({ slug: c.slug, name: c.name }));
+  return { stores, categories: cats.filter((c) => !c.hidden && c.active > 0).sort((a, b) => b.active - a.active).slice(0, 8), chains: flyerChains };
 }
 
 /** key of the 480 px preview of a flyer page (feed pipeline: s-NN.webp → t-NN.webp) */
