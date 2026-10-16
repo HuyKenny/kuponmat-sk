@@ -68,7 +68,7 @@ Změřeno před → po (mobil, Playwright): obrázky `/obchody/` 1 473 → 485 K
 Zdroj dat: SK adaptéry v `scripts/kuponmat/letaky/adapters_sk/` (workspace repo) → `km-letaky-sk-sync.py --target production` (WEBP 1200 px → R2 `flyers/{řetězec}/{otisk}/s-NN.webp`, D1 `flyers`/`flyer_pages`/`media`).
 Běží (16. 10.): Kaufland, Billa, Terno, Bauhaus, Tesco, Metro, Coop Jednota, **Lidl** (jen „platný od“ → `end_derived`, web píše „platí od …“), Action, 101 drogerie, Teta, Jysk, Dr. Max, Asko, Biedronka. Dedup přes `flyers.source = 'feed:<otisk>'`; leták bez data platnosti se nepřebírá.
 Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Milk Agro (bez letáku s daty / web nedostupný), OBI (stránka teď nenese odkazy na leták – adaptér vypnutý `_obi.py.disabled`), dm.sk, Makro, KIK (nedostupné/neověřeno).
-Úklid: `km-letaky-sk-uklid.py --target production --smazat` (leták skončený > 45 dní → skrýt + smazat obrázky z R2). Denní cron zatím nenastaven (čeká na povolení trvalé úlohy).
+Úklid: `km-letaky-sk-uklid.py --target production --smazat` (leták skončený > 45 dní → skrýt + smazat obrázky z R2). Denní cron 5:35: `bin/kuponmat-sk-letaky.sh` (sync, úklid, warm cache, IndexNow; log `/tmp/kuponmat-sk-letaky.log`).
 
 ## Rychlost a bezpečnost (16. 10. 2026, fáze 3)
 - Letáky: ke každé straně `t-NN.webp` 480 px (grid/dlaždice), plná `s-NN.webp` jen ve prohlížeči; detail Billa na pomalé 4G: LCP 16 s → 1,1 s, 5,4 → 1,3 MB. Nové letáky dostávají náhled v `km-letaky-sk-sync.py`; zpětně `km-letaky-sk-thumbs.py`.
