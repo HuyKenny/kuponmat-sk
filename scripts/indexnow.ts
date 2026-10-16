@@ -21,7 +21,7 @@ for (const idx of await locs(`https://${HOST}/sitemap.xml`)) urls.push(...(await
 const list = [...new Set(urls)].filter((u) => u.startsWith(`https://${HOST}/`) && (!only || u.includes(only))).slice(0, 10_000);
 console.log(`${list.length} URLs${submit ? '' : ' (dry run)'}`);
 if (submit) {
-  const res = await fetch('https://api.indexnow.org/indexnow', {
+  const res = await fetch('https://www.bing.com/indexnow', {
     method: 'POST',
     headers: { 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host: HOST, key, keyLocation: `https://${HOST}/${key}.txt`, urlList: list }),
