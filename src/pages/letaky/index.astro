@@ -5,6 +5,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FlyerTile from '../../components/FlyerTile.astro';
 import { t } from '../../i18n/sk';
 import { site } from '../../lib/server/site';
+import { monthYear } from '../../lib/core/dates';
 const s = site();
 const today = s.repo.today();
 const [current, upcoming, chains] = await Promise.all([
@@ -12,8 +13,10 @@ const [current, upcoming, chains] = await Promise.all([
   s.repo.flyers('f.valid_from > ?', [today], 24),
   s.repo.flyerChains(),
 ]);
+const names = [...new Set(current.map((f) => f.chain_name))];
+const hubDesc = `Akciové letáky na ${monthYear(s.now)}: ${names.length ? names.slice(0, 8).join(', ') : 'letáky slovenských reťazcov'}. Aktuálne ceny a akcie na jednom mieste, platnosť podľa reťazca.`;
 ---
-<Base title={`${t.flyers.h1}${t.seo.suffix}`} description={t.flyers.intro} pageType="flyer" current="/letaky/">
+<Base title={`Akciové letáky ${monthYear(s.now)} – všetky reťazce${t.seo.suffix}`} description={hubDesc} pageType="flyer" current="/letaky/">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.flyers.title, '']]} />
     <div class="km-letak-hub-header"><h1>{t.flyers.h1}</h1><p class="km-store-intro">{t.flyers.intro}</p></div>

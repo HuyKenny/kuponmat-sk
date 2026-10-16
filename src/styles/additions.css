@@ -73,3 +73,7 @@ button.coupon-action-button { -webkit-appearance: none; appearance: none; }
 .km-article-body img { height: auto; }
 .km-link-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 #showCode .modal-footer ul { list-style: none; padding: 0; }
+
+/* flyer detail: previous / next flyer of the same chain (16. 10. 2026) */
+.km-letak-susedne { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin: 28px 0 8px; font-weight: 600; }
+.km-letak-susedne a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
