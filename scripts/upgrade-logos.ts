@@ -6,7 +6,7 @@
  *   tsx scripts/upgrade-logos.ts --target production [--apply] [--only domain,domain]
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { imageDimensions, sniffImage } from '../src/lib/core/image-size';
@@ -21,6 +21,9 @@ if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 
 // candidate URLs found in a real browser (tmp/logo-urls-*.json: {domainKey: [url…]}) replace the page scraping for sites that block this machine
 const given = new Map<string, string[]>();
 if (existsSync('tmp')) for (const f of readdirSync('tmp').filter((x) => /^logo-urls-\d+\.json$/.test(x))) for (const [k, v] of Object.entries(JSON.parse(readFileSync(join('tmp', f), 'utf8')) as Record<string, string[]>)) given.set(k, v);
+// --site domainKey=https://shop.sk/  (repeatable, forces a replacement even for sharp logos): used for logos that carry a ".cz"/Czech wording —
+// the logo is taken from the Slovak site of the shop; size/ratio guards are relaxed because the old logo is a different picture.
+const siteOverride = new Map(argv.flatMap((a, i) => (argv[i - 1] === '--site' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] as [string, string]] : [])));
 const BUCKET = target === 'production' ? 'kuponmat-sk-media' : 'kuponmat-sk-media-staging';
 const UA = 'Mozilla/5.0 (compatible; KuponmatSK-logo/1.0; +https://kuponmat.sk/)';
 
@@ -91,14 +94,17 @@ const now = Math.floor(Date.now() / 1000);
 const rows = await db.all<{ id: number; root_domain: string; logo_key: string; w: number; h: number; homepage: string | null }>(
   `SELECT b.id, b.root_domain, b.logo_key, b.logo_w AS w, b.logo_h AS h,
      (SELECT s.homepage_url FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' AND s.status = 'published' LIMIT 1) AS homepage
-   FROM brands b WHERE b.logo_key IS NOT NULL AND ((b.logo_w < 140 AND b.logo_h < 70) OR b.logo_w < 90 OR b.logo_h < 40) AND EXISTS (SELECT 1 FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' AND s.status = 'published')`,
+   FROM brands b WHERE b.logo_key IS NOT NULL AND (${siteOverride.size ? 'b.root_domain IN (' + [...siteOverride.keys()].map((k) => `'${k.replace(/[^a-z0-9.-]/gi, '')}'`).join(',') + ') OR ' : ''}(b.logo_w < 140 AND b.logo_h < 70) OR b.logo_w < 90 OR b.logo_h < 40) AND EXISTS (SELECT 1 FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' AND s.status = 'published')`,
 );
 const browser = await chromium.launch();
 let better = 0;
+const candidatesOut: Record<string, string> = {};
 const stmts: Array<{ sql: string; params: Array<string | number | null> }> = [];
 for (const b of rows) {
   if (only && !only.has(b.root_domain)) continue;
+  if (siteOverride.has(b.root_domain)) b.homepage = siteOverride.get(b.root_domain)!;
   if (!b.homepage) continue;
+  const forced = siteOverride.has(b.root_domain);
   const page = given.has(b.root_domain) ? null : await get(b.homepage);
   if (!page && !given.has(b.root_domain)) {
     console.log(`- ${b.root_domain}: site not readable`);
@@ -133,9 +139,9 @@ for (const b of rows) {
         await pg.close();
       }
     } else continue;
-    if (!png || w < b.w * 1.5 || h < 30 || w < 120) continue;
+    if (!png || h < 30 || w < 120 || (!forced && w < b.w * 1.5)) continue;
     const ratio = w / h / (b.w / b.h);
-    if (ratio < 0.6 || ratio > 1.7) continue; // not the same kind of picture as the current logo
+    if (forced ? ratio < 0.3 || ratio > 3 : ratio < 0.6 || ratio > 1.7) continue; // not the same kind of picture as the current logo
     if (!best || w * h > best.w * best.h) best = { png, w, h, src: c };
   }
   if (!best) {
@@ -143,6 +149,7 @@ for (const b of rows) {
     continue;
   }
   better++;
+  candidatesOut[b.root_domain] = best.src;
   console.log(`${apply ? '↑' : '·'} ${b.root_domain}: ${b.w}×${b.h} → ${best.w}×${best.h}  ${best.src.slice(0, 80)}`);
   if (apply) {
     const key = `logos/u${createHash('sha256').update(best.png).digest('hex').slice(0, 12)}-${b.root_domain}.${sniffImage(best.png) === 'jpg' ? 'jpg' : sniffImage(best.png) === 'webp' ? 'webp' : 'png'}`;
@@ -156,4 +163,5 @@ if (apply && stmts.length) {
   await db.run("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = 'sk' AND key = 'data_version'", [now]);
 }
 void getR2;
+if (!apply) writeFileSync('tmp/logo-candidates.json', JSON.stringify(candidatesOut, null, 1));
 console.log(`${apply ? 'APPLIED' : 'DRY RUN'} ${target}: ${rows.length} low-res brands, sharper logo for ${better}`);
