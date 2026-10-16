@@ -19,10 +19,14 @@ const get = (k: string) => new RegExp(`^${k}=(.+)$`, 'm').exec(env)?.[1]?.trim()
 // slugs pinned to the homepage (featured + top priority → first in the homepage coupon lists and hero)
 const PINNED = new Set(['bolt', 'wolt']);
 const SHOPS = [
-  { slug: 'bolt', link: get('KSK_REFERRAL_BOLT'), code: get('KSK_REFERRAL_BOLT_CODE') ?? null, title: 'Pozvánka a promo kód Bolt pre nových používateľov', desc: 'Pri registrácii v aplikácii Bolt použite pozvánku alebo promo kód. Výšku výhody a podmienky určuje Bolt a môžu sa líšiť podľa krajiny a času – skontrolujte ich v aplikácii.' },
+  { slug: 'bolt', link: get('KSK_REFERRAL_BOLT'), code: get('KSK_REFERRAL_BOLT_CODE') ?? null, title: 'Pozvánka a promo kód Bolt pre nových používateľov', desc: 'Podľa stránky pozvánky Boltu: kód zadáte pri registrácii a získate zľavu na prvú jazdu alebo kredit na jazdu; po prvej jazde, na ktorú sa ponuka vzťahuje, dostane bonus aj pozývajúci. Výška bonusu sa líši podľa krajiny, presnú výhodu uvidíte v aplikácii.' },
   { slug: 'degiro', link: get('KSK_REFERRAL_DEGIRO'), code: null, title: 'Registrácia v DEGIRO cez pozvánku', desc: 'Pozvánka do programu odporúčania DEGIRO. Bonusy a podmienky programu určuje DEGIRO a môžu sa líšiť podľa krajiny; pred registráciou si overte dostupnosť služby a aktuálne podmienky.' },
   { slug: 'revolut', link: get('KSK_REFERRAL_REVOLUT'), code: null, title: 'Registrácia v Revolut cez pozvánku', desc: 'Pozvánka do programu odporúčania Revolut. Odmeny a podmienky určuje Revolut a závisia od krajiny a typu účtu; aktuálne podmienky si skontrolujte pri registrácii v aplikácii.' },
   { slug: 'wolt', link: get('KSK_REFERRAL_WOLT'), code: get('KSK_REFERRAL_WOLT_CODE') ?? null, title: 'Pozvánka a promo kód Wolt pre nových používateľov', desc: 'Pri registrácii vo Wolt použite pozvánku alebo promo kód. Výhody pre nového používateľa a podmienky určuje Wolt a líšia sa podľa mesta a času – skontrolujte ich v aplikácii.' },
+];
+// Extra literal facts read on the provider's own Slovak page (16. 10. 2026); only what the page itself states, no amounts we do not know.
+const EXTRA: Array<{ slug: string; key: string; title: string; desc: string }> = [
+  { slug: 'wolt', key: 'wolt-plus', title: 'Wolt+: 0 € poplatky za doručenie', desc: 'Podľa webu Wolt (wolt.com/sk): predplatné Wolt+ prináša nulové poplatky za doručenie z vybraných reštaurácií a obchodov. Podmienky a cenu predplatného určuje Wolt.' },
 ];
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
@@ -54,6 +58,23 @@ for (const x of SHOPS) {
   const o = await db.first<{ id: number }>('SELECT id FROM offers WHERE dedup_key = ?', [dedup]);
   if (o && PINNED.has(x.slug)) await db.run('UPDATE offers SET featured = 1, priority = 100 WHERE id = ?', [o.id]);
   if (o) console.log('  ', (await decideOffer(db, o.id, 'publish', true, { actor: 'add-referral-stores', market: 'sk', now })).ok ? 'offer published' : 'offer NOT published');
+}
+if (apply) {
+  for (const e of EXTRA) {
+    const st = await db.first<{ id: number }>("SELECT id FROM stores WHERE market = 'sk' AND slug = ?", [e.slug]);
+    const sh = SHOPS.find((x) => x.slug === e.slug);
+    if (!st || !sh?.link) continue;
+    const camp = (await db.first<{ id: number }>("SELECT id FROM campaigns WHERE network_id = 'own' AND external_id = ?", [`referral-${e.slug}`]))?.id ?? null;
+    const dedup = `manual:referral:${e.key}`;
+    await db.run(
+      `INSERT INTO offers (market, store_id, source, network_id, campaign_id, dedup_key, type, title, description, target_url, affiliate_url, link_status, publish_status, market_status, market_evidence, verify_status, verify_note, search_norm, created_at, updated_at)
+       VALUES ('sk', ?, 'manual', 'own', ?, ?, 'deal', ?, ?, ?, ?, 'affiliate', 'review', 'confirmed', ?, 'unverified', 'Údaj z webu poskytovateľa (wolt.com/sk)', ?, ?, ?)
+       ON CONFLICT (dedup_key) DO UPDATE SET title = excluded.title, description = excluded.description, affiliate_url = excluded.affiliate_url, updated_at = excluded.updated_at`,
+      [st.id, camp, dedup, e.title, e.desc, sh.link, sh.link, JSON.stringify(['wolt.com/sk – Wolt+']), normalize(`${e.title} ${e.slug}`), now, now],
+    );
+    const o = await db.first<{ id: number }>('SELECT id FROM offers WHERE dedup_key = ?', [dedup]);
+    if (o) console.log('  ', e.key, (await decideOffer(db, o.id, 'publish', true, { actor: 'add-referral-stores', market: 'sk', now })).ok ? 'published' : 'NOT published');
+  }
 }
 if (apply) await db.run("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = 'sk' AND key = 'data_version'", [now]);
 console.log(apply ? 'APPLIED' : 'DRY RUN');
