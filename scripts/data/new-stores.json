@@ -513,5 +513,20 @@
   "name": "Najlacnejšie knihy",
   "domain": "najlacnejsieknihy.sk",
   "cat": "knihy-filmy-a-hry"
+ },
+ {
+  "name": "dm drogerie",
+  "domain": "mojadm.sk",
+  "cat": "kozmetika-zdravie-vyziva"
+ },
+ {
+  "name": "GS Klub",
+  "domain": "gsklub.sk",
+  "cat": "ostatne"
+ },
+ {
+  "name": "AXA Assistance",
+  "domain": "axa-assistance.sk",
+  "cat": "sluzby"
  }
 ]
