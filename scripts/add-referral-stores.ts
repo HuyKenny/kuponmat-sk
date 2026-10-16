@@ -1,5 +1,5 @@
 /**
- * Bolt, DEGIRO, Revolut: the editor's own referral links (same as on kuponmat.cz; credentials/.kuponmat-sk-credentials.env KSK_REFERRAL_*).
+ * Bolt, DEGIRO, Revolut, Wolt: the editor's own referral links (same as on kuponmat.cz; credentials/.kuponmat-sk-credentials.env KSK_REFERRAL_*).
  * Network 'own' (manual campaign, tracking_url = the referral link, no deeplink), store CTA + one published offer per service. No bonus amounts are
  * claimed (they differ by country and time) — the text sends the reader to the provider's current conditions. CZ coupons are not copied.
  *   tsx scripts/add-referral-stores.ts --target production [--apply]
@@ -20,6 +20,7 @@ const SHOPS = [
   { slug: 'bolt', link: get('KSK_REFERRAL_BOLT'), code: get('KSK_REFERRAL_BOLT_CODE') ?? null, title: 'Pozvánka a promo kód Bolt pre nových používateľov', desc: 'Pri registrácii v aplikácii Bolt použite pozvánku alebo promo kód. Výšku výhody a podmienky určuje Bolt a môžu sa líšiť podľa krajiny a času – skontrolujte ich v aplikácii.' },
   { slug: 'degiro', link: get('KSK_REFERRAL_DEGIRO'), code: null, title: 'Registrácia v DEGIRO cez pozvánku', desc: 'Pozvánka do programu odporúčania DEGIRO. Bonusy a podmienky programu určuje DEGIRO a môžu sa líšiť podľa krajiny; pred registráciou si overte dostupnosť služby a aktuálne podmienky.' },
   { slug: 'revolut', link: get('KSK_REFERRAL_REVOLUT'), code: null, title: 'Registrácia v Revolut cez pozvánku', desc: 'Pozvánka do programu odporúčania Revolut. Odmeny a podmienky určuje Revolut a závisia od krajiny a typu účtu; aktuálne podmienky si skontrolujte pri registrácii v aplikácii.' },
+  { slug: 'wolt', link: get('KSK_REFERRAL_WOLT'), code: null, title: 'Registrácia vo Wolt cez pozvánku', desc: 'Pozvánka do aplikácie Wolt (donáška jedla a tovaru). Výhody pre nového používateľa a podmienky určuje Wolt a líšia sa podľa mesta a času – skontrolujte ich v aplikácii.' },
 ];
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
