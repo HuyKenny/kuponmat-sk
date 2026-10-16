@@ -177,6 +177,18 @@ export const t = {
     }),
     upcoming: (name: string) => `Pripravované ponuky ${name}`,
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
+    /** SERP title: brand + the money query ("zľavový kód") + month (freshness) + count; trimmed to ~60 characters. */
+    serpTitle: (name: string, month: string, n: number) => {
+      const full = n > 0 ? `${name} zľavový kód ${month} – ${n} ${plural(n, 'kupón', 'kupóny', 'kupónov')} a akcií` : `${name} zľavový kód a kupóny | ${month}`;
+      if (full.length <= 62) return full;
+      const mid = `${name} zľavový kód ${month}`;
+      return mid.length <= 62 ? mid : `${name} zľavový kód a kupóny`;
+    },
+    serpDesc: (name: string, n: number, updated: string | null) => {
+      const lead = n > 0 ? `${n} ${plural(n, 'aktuálny kupón', 'aktuálne kupóny', 'aktuálnych kupónov')} a akcií pre ${name}` : `Zľavové kódy a akcie pre ${name}`;
+      const full = `${lead}: zľavový kód, kupón, doprava zadarmo a výpredaj.${updated ? ` Aktualizované ${updated}.` : ''} Podmienky podľa obchodu.`;
+      return full.length <= 158 ? full : `${lead}: zľavový kód, kupón, doprava zadarmo.${updated ? ` Aktualizované ${updated}.` : ''}`.slice(0, 158);
+    },
     seoTitle: (name: string, month: string) => `${name} zľavový kód a kupóny | ${month}`,
     seoDesc: (name: string, n: number) =>
       n > 0 ? `${n} ${plural(n, 'aktuálny kupón', 'aktuálne kupóny', 'aktuálnych kupónov')} a akcie pre ${name}. Platnosť a podmienky uvádzame podľa obchodu a affiliate siete.` : `Zľavové kódy a akcie pre ${name}. Ponuky sledujeme priebežne; keď obchod vydá nový kupón, nájdete ho tu.`,
