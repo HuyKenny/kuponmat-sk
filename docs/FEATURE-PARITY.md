@@ -41,7 +41,7 @@ Cesty CZ jsou relativní k `weby/kuponmat/redesign-v2/couponis-child/` (CT).
 | Hľadanie (obchody + kupóny), presmerovanie pri presnej zhode | page-tpl_search.php | | bez diakritiky, noindex, rate limit | I L S | e2e scenár 12 | — |
 | Našepkávač (debounce, klávesnica, kompaktné názvy „drmax“) | functions.php `km_store_search`, km-ux.js | AJAX | `/api/search/` z indexu v pamäti izolátu | I L | e2e | — |
 | Blog: zoznam, rubriky, detail, súvisiace, čas čítania | home.php, archive.php, single.php | | `/blog/`, `/blog/rubrika/`, `/{slug}/` | I L | lokálne | obsah |
-| Letáky: hub, reťazec (aktuálne/pripravované/archív), detail, prehliadač (šípky, swipe, Esc, `#strana-N`) | includes/letaky.php, km-ux.js | scrapery CZ reťazcov | ručný upload strán do R2 | I L | e2e `mobile.spec` (prehliadač) | SK zdroje letákov |
+| Letáky: hub, reťazec (aktuálne/pripravované/archív), detail, prehliadač (šípky, swipe, Esc, `#strana-N`) | includes/letaky.php, km-ux.js | scrapery CZ reťazcov | `km-letaky-sk-sync.py` (7 reťazcov) + ručný upload | I L P | e2e `mobile.spec` (prehliadač); živý import 16. 10. | Lidl, OBI, dm, Makro bez použiteľného zdroja |
 | Vypnutie reťazca (404) | `km_lo_vypnuto` | | `flyer_chains.disabled` | I | | — |
 | Akcie podľa produktu | includes/akce.php | OCR z letákov | ručné zadanie v adminu | I L | lokálne | — |
 | Black Friday hub (termín sa počíta) | page-tpl_blackfriday.php, bf-status.php | | výpočet piatku po 4. štvrtku novembra, poznámky z nastavení | I L S | | — |

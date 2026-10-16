@@ -238,7 +238,7 @@ export const t = {
   flyers: {
     title: 'Akciové letáky',
     h1: 'Akciové letáky',
-    intro: 'Aktuálne letáky obchodných reťazcov na Slovensku. Letáky pridávame ručne podľa toho, čo reťazce zverejnia.',
+    intro: 'Aktuálne letáky obchodných reťazcov na Slovensku. Letáky preberáme z webov reťazcov a pravidelne dopĺňame, platnosť uvádzame podľa reťazca.',
     current: 'Aktuálne letáky',
     upcoming: 'Pripravované letáky',
     archive: 'Staršie letáky',
