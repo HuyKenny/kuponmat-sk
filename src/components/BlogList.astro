@@ -22,7 +22,7 @@ const base = category ? `/blog/rubrika/${category.slug}/` : '/blog/';
 const title = category ? `${category.name} — ${t.blog.title}` : t.blog.h1;
 ---
 {bad ? <NotFound /> : (
-<Base title={`${title}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}${t.seo.suffix}`} description={t.blog.intro} noindex={(page ?? 1) > 1} canonical={withParams(base, { strana: page })} pageType="blog" current="/blog/">
+<Base title={`${title}${(page ?? 1) > 1 ? ` – strana ${page}` : ''}${t.seo.suffix}`} description={t.blog.intro} noindex={(page ?? 1) > 1 || (total === 0 && !category)} canonical={withParams(base, { strana: page })} pageType="blog" current="/blog/">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={category ? [[t.blog.title, '/blog/'], [category.name, '']] : [[t.blog.title, '']]} />
     <h1 class="km-page-title">{title}</h1>
