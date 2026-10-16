@@ -22,6 +22,7 @@ const SHOPS = [
   { name: 'Bolt', domain: 'bolt.eu', home: 'https://bolt.eu/sk-sk/', kind: 'service' },
   { name: 'DEGIRO', domain: 'degiro.com', home: 'https://www.degiro.com/', kind: 'finance' },
   { name: 'Revolut', domain: 'revolut.com', home: 'https://www.revolut.com/sk-SK/', kind: 'finance' },
+  { name: 'Wolt', domain: 'wolt.com', home: 'https://wolt.com/sk/svk', kind: 'service' },
 ];
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
