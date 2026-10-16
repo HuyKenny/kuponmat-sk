@@ -57,6 +57,8 @@ export async function pageEntries(s: Site): Promise<UrlEntry[]> {
   for (const n of names) perLetter.set(letterOf(n.name), (perLetter.get(letterOf(n.name)) ?? 0) + 1);
   // letters with < 6 shops are noindex (thin) → not in the sitemap either
   for (const l of [...perLetter.keys()].filter((k) => (perLetter.get(k) ?? 0) >= 6).sort()) out.push({ loc: `${s.siteUrl}/obchody/pismeno/${l === '#' ? '0-9' : l.toLowerCase()}/` });
+  const sale = await s.db.first<{ n: number }>("SELECT COUNT(DISTINCT store_id) n FROM offers WHERE market = ? AND publish_status = 'published' AND (title LIKE 'Akciová sekcia%' OR search_norm LIKE '%vypredaj%' OR search_norm LIKE '%outlet%')", [s.market]);
+  if ((sale?.n ?? 0) >= 5) out.push({ loc: `${s.siteUrl}/vypredaj/`, lastmod: t });
   const ship = await s.db.first<{ n: number }>("SELECT COUNT(DISTINCT store_id) n FROM offers WHERE market = ? AND publish_status = 'published' AND (discount_kind = 'free_shipping' OR search_norm LIKE '%doprava zadarmo%')", [s.market]);
   if ((ship?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/doprava-zadarmo/`, lastmod: t });
   const best = await s.db.first<{ n: number }>("SELECT COUNT(*) n FROM offers WHERE market = ? AND publish_status = 'published' AND discount_kind = 'percent' AND discount_value BETWEEN 1000 AND 9000", [s.market]);
