@@ -44,7 +44,7 @@ for (const t of texts) {
   if (!existsSync(fp)) err(s, 'no tmp/store-facts file');
   else {
     const src = readFileSync(fp, 'utf8').replace(/\s+/g, ' ');
-    const norm = (x: string) => x.replace(/\s|&nbsp;/g, '').replace(',', '.').toLowerCase();
+    const norm = (x: string) => x.replace(/\s|&nbsp;/g, '').replace(/,/g, '.').toLowerCase();
     const srcN = norm(src);
     for (const m of plain(all).matchAll(/(\d+(?:[.,]\d+)?)\s?(€|eur\b|%|dn[ií]|dní|hodín|mesiac\w*|rok\w*)/gi)) {
       const fig = norm(m[0]);

@@ -51,7 +51,7 @@ export function categoriesCached(s: Site): Promise<CategoryView[]> {
 export async function popularStores(s: Site, limit: number, requireLogo = true): Promise<StoreView[]> {
   const all = await storeIndex(s);
   return all
-    .filter((x) => x.active > 0 && x.kind !== 'casino' && (!requireLogo || x.logo_key))
+    .filter((x) => x.active > 0 && x.kind !== 'casino' && !x.adult && (!requireLogo || x.logo_key))
     .sort((a, b) => b.featured - a.featured || b.priority - a.priority || b.active - a.active || a.name.localeCompare(b.name, 'sk'))
     .slice(0, limit);
 }

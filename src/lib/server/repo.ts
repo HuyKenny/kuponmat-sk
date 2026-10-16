@@ -44,6 +44,8 @@ export interface StoreView {
   name: string;
   kind: string;
   bucket: string | null;
+  /** adult shop (published on purpose, but kept off the homepage, footer and popular lists) */
+  adult: number;
   domain: string | null;
   homepage_url: string | null;
   logo_key: string | null;
@@ -184,7 +186,8 @@ export class Repo {
   private storeCols = `s.id, s.slug, s.name, s.kind, s.bucket, s.domain, s.homepage_url,
     COALESCE(s.logo_key, b.logo_key) AS logo_key, COALESCE(s.logo_w, b.logo_w) AS logo_w, COALESCE(s.logo_h, b.logo_h) AS logo_h,
     s.intro, s.description_html, s.seo_title, s.seo_description, s.faq_json, s.location, s.casino_license, s.free_shipping_from_minor,
-    s.priority, s.featured, s.preferred_campaign_id, s.status, s.updated_at, s.published_at, s.created_at`;
+    s.priority, s.featured, s.preferred_campaign_id, s.status, s.updated_at, s.published_at, s.created_at,
+    (s.restricted_reason IS NOT NULL) AS adult`;
   private activeSub = `(SELECT COUNT(*) FROM offers o WHERE o.store_id = s.id AND o.publish_status = 'published' AND (o.starts_at IS NULL OR o.starts_at <= ?) AND (o.ends_at IS NULL OR o.ends_at > ?))`;
 
   async storeBySlug(slug: string): Promise<StoreView | null> {

@@ -96,7 +96,7 @@ const stores = await db.all<{ id: number; name: string; homepage_url: string | n
   `SELECT s.id, s.name, s.homepage_url, c.id AS cid, c.tracking_url, c.deeplink_template,
      (SELECT COUNT(*) FROM offers o WHERE o.store_id = s.id AND o.market = 'sk' AND o.publish_status = 'published' AND (o.ends_at IS NULL OR o.ends_at > ?)) AS offers
    FROM stores s LEFT JOIN campaigns c ON c.store_id = s.id AND c.approval_status = 'approved' AND c.coupon_allowed != 'no' AND (c.tracking_url IS NOT NULL OR c.deeplink_template IS NOT NULL)
-   WHERE s.market = 'sk' AND s.status = 'published' AND s.homepage_url IS NOT NULL AND s.restricted_reason IS NULL
+   WHERE s.market = 'sk' AND s.status = 'published' AND s.homepage_url IS NOT NULL AND (s.restricted_reason IS NULL OR s.restricted_reason = 'obsah pre dospelých')
    GROUP BY s.id HAVING offers < 1 ORDER BY s.name`,
   [now],
 );

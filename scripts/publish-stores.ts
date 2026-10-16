@@ -14,21 +14,24 @@ const apply = argv.includes('--apply');
 // Editor decision (16. 10.): shops whose campaign forbids coupon sites are published too — store page + plain link only (no affiliate link,
 // no coupons: storeCampaignLink and decideOffer already refuse coupon_allowed = 'no'); the editor waits for the network's reply.
 const withForbidden = argv.includes('--include-forbidden');
+// Editor decision (16. 10.): erotic shops are published too (restricted_reason stays as the marker that keeps them off the homepage, footer and popular lists).
+// Gambling, dating and tobacco stay hidden.
+const withAdult = argv.includes('--include-adult');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
 // Not "eshops" or age-restricted although the name filter does not catch them: marked restricted (never public) or just skipped.
-const RESTRICT = new Map([['elitedate.sk', 'zoznamka'], ['forsize.sk', 'obsah pre dospelých'], ['deeplove.sk', 'obsah pre dospelých'], ['ploom.sk', 'tabak a nikotín']]);
+const RESTRICT = new Map([['elitedate.sk', 'zoznamka'], ['deeplove.sk', 'obsah pre dospelých'], ['ploom.sk', 'tabak a nikotín']]);
 const SKIP = new Set(['aktuality.sk', 'mbank.sk']); // news site, bank — not shops
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
 const rows = await db.all<{ id: number; name: string; domain: string | null; locked_fields: string; camps: string | null }>(
   `SELECT s.id, s.name, s.domain, s.locked_fields,
      (SELECT group_concat(c.approval_status || '/' || c.coupon_allowed || '/' || COALESCE(c.country, '-') || '/' || c.network_id) FROM campaigns c WHERE c.store_id = s.id) AS camps
-   FROM stores s WHERE s.market = 'sk' AND s.status = 'review' AND s.restricted_reason IS NULL ORDER BY s.name`,
+   FROM stores s WHERE s.market = 'sk' AND s.status = 'review' AND (s.restricted_reason IS NULL ${withAdult ? "OR s.restricted_reason = 'obsah pre dospelých'" : ''}) ORDER BY s.name`,
 );
 const out = { publish: [] as typeof rows, forbids: [] as string[], rejected: [] as string[], notSk: [] as string[], locked: [] as string[] };
 for (const s of rows) {
   const camps = (s.camps ?? '').split(',').filter(Boolean).map((c) => c.split('/'));
-  if (RESTRICT.has(s.domain ?? '') || SKIP.has(s.domain ?? '')) out.notSk.push(`${s.name} (excluded)`);
+  if ((RESTRICT.has(s.domain ?? '') && !(withAdult && RESTRICT.get(s.domain ?? '') === 'obsah pre dospelých')) || SKIP.has(s.domain ?? '')) out.notSk.push(`${s.name} (excluded)`);
   else if (locked(s.locked_fields).has('status')) out.locked.push(s.name);
   else if (camps.some((c) => c[1] === 'no') && !withForbidden) out.forbids.push(s.name);
   else if (camps.length && camps.every((c) => c[0] === 'rejected')) out.rejected.push(s.name);
