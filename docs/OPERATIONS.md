@@ -69,3 +69,12 @@ Zdroj dat: SK adaptéry v `scripts/kuponmat/letaky/adapters_sk/` (workspace repo
 Běží (16. 10.): Kaufland, Billa, Terno, Bauhaus, Tesco, Metro, Coop Jednota, **Lidl** (jen „platný od“ → `end_derived`, web píše „platí od …“), Action, 101 drogerie, Teta, Jysk, Dr. Max, Asko, Biedronka. Dedup přes `flyers.source = 'feed:<otisk>'`; leták bez data platnosti se nepřebírá.
 Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Milk Agro (bez letáku s daty / web nedostupný), OBI (stránka teď nenese odkazy na leták – adaptér vypnutý `_obi.py.disabled`), dm.sk, Makro, KIK (nedostupné/neověřeno).
 Úklid: `km-letaky-sk-uklid.py --target production --smazat` (leták skončený > 45 dní → skrýt + smazat obrázky z R2). Denní cron zatím nenastaven (čeká na povolení trvalé úlohy).
+
+## Rychlost a bezpečnost (16. 10. 2026, fáze 3)
+- Letáky: ke každé straně `t-NN.webp` 480 px (grid/dlaždice), plná `s-NN.webp` jen ve prohlížeči; detail Billa na pomalé 4G: LCP 16 s → 1,1 s, 5,4 → 1,3 MB. Nové letáky dostávají náhled v `km-letaky-sk-sync.py`; zpětně `km-letaky-sk-thumbs.py`.
+- Speculation Rules (prefetch moderate, mimo `/go/`, `/admin/`, `/api/`, `/hladat/`); CSP `script-src 'self' 'inline-speculation-rules'`.
+- Zahřátí cache po importu/deploy: `npx tsx scripts/warm-cache.ts`.
+- Cloudflare WAF (zóna kuponmat.sk): blok skenerů (.php, /wp-, /.env, /.git, /phpmyadmin, /cgi-bin, /vendor/), blok zápisových metod mimo /api a /admin, blok prázdného UA; rate limit `/api/*` 60/10 s; Worker `RL_GO` 40/min na `/go/*` (429). Záloha původní konfigurace: `backups/kuponmat-sk/cf-zone-before-hardening-2026-10-16.json`. Bot Fight Mode NEzapínat (na Free by zasáhl `/api`, viz paměť pixuvo).
+- `/.well-known/security.txt`; CI `.github/workflows/ci.yml` (check, lint, test, verify:secrets, `pnpm audit --prod`, týdně); Dependabot; `scripts/backup-d1.ts` (JSON export všech tabulek do `backups/kuponmat-sk/`).
+- Čeká na povolení (DNS): smazání wildcardu `*.kuponmat.sk` a WEDOS A/AAAA u `www`; DNSSEC (DS ručně v panelu WEDOS).
+- Sitemapy: `sitemap-letaky.xml` (image sitemap prvních 3 stran běžících letáků).
