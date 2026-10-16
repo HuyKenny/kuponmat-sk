@@ -16,7 +16,8 @@
   "ratelimits": [
     { "name": "RL_EVENTS", "namespace_id": "72001", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_SEARCH", "namespace_id": "72002", "simple": { "limit": 90, "period": 60 } },
-    { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } }
+    { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_GO", "namespace_id": "72004", "simple": { "limit": 40, "period": 60 } }
   ],
   "vars": {
     "ENVIRONMENT": "local",
@@ -41,7 +42,8 @@
       "ratelimits": [
         { "name": "RL_EVENTS", "namespace_id": "72001", "simple": { "limit": 60, "period": 60 } },
         { "name": "RL_SEARCH", "namespace_id": "72002", "simple": { "limit": 90, "period": 60 } },
-        { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } }
+        { "name": "RL_ADMIN", "namespace_id": "72003", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_GO", "namespace_id": "72004", "simple": { "limit": 40, "period": 60 } }
       ],
       "vars": {
         "ENVIRONMENT": "staging",
@@ -66,7 +68,8 @@
       "ratelimits": [
         { "name": "RL_EVENTS", "namespace_id": "72011", "simple": { "limit": 60, "period": 60 } },
         { "name": "RL_SEARCH", "namespace_id": "72012", "simple": { "limit": 90, "period": 60 } },
-        { "name": "RL_ADMIN", "namespace_id": "72013", "simple": { "limit": 120, "period": 60 } }
+        { "name": "RL_ADMIN", "namespace_id": "72013", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_GO", "namespace_id": "72014", "simple": { "limit": 40, "period": 60 } }
       ],
       "vars": {
         "ENVIRONMENT": "production",

@@ -8,6 +8,7 @@ export interface AppEnv {
   RL_EVENTS?: RateLimit;
   RL_SEARCH?: RateLimit;
   RL_ADMIN?: RateLimit;
+  RL_GO?: RateLimit;
   ENVIRONMENT?: string;
   SITE_URL?: string;
   MARKET?: string;

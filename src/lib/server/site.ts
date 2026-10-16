@@ -61,6 +61,11 @@ export async function footerData(s: Site): Promise<{ stores: StoreView[]; catego
   return { stores, categories: cats.filter((c) => !c.hidden && c.active > 0).sort((a, b) => b.active - a.active).slice(0, 8) };
 }
 
+/** key of the 480 px preview of a flyer page (feed pipeline: s-NN.webp → t-NN.webp) */
+export function thumbKey(key: string): string {
+  return key.replace('/s-', '/t-');
+}
+
 export function logoUrl(key: string | null | undefined): string | null {
   return key ? `/media/${key.split('/').map(encodeURIComponent).join('/')}` : null;
 }

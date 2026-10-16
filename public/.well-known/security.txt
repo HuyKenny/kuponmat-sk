@@ -1,0 +1,5 @@
+Contact: mailto:info@kuponmat.sk
+Expires: 2027-10-16T00:00:00.000Z
+Preferred-Languages: sk, cs, en
+Canonical: https://kuponmat.sk/.well-known/security.txt
+Policy: https://kuponmat.sk/ochrana-osobnych-udajov/

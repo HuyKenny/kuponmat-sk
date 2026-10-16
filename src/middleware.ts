@@ -121,6 +121,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     }
   }
 
+  // affiliate exits: a person does not click 40 coupons a minute — protects the networks' click stats from scripted traffic
+  if (url.pathname.startsWith('/go/') && env.RL_GO && !(await env.RL_GO.limit({ key: clientIp(ctx.request) })).success) {
+    return finish(new Response('Príliš veľa požiadaviek, skúste to o chvíľu.', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '60', 'cache-control': 'no-store' } }), url);
+  }
+
   if (url.pathname === '/hladat/' && env.RL_SEARCH && !(await env.RL_SEARCH.limit({ key: clientIp(ctx.request) })).success) {
     return finish(new Response('Príliš veľa vyhľadávaní, skúste to o chvíľu.', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '30' } }), url);
   }

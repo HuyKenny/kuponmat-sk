@@ -65,6 +65,7 @@ const organization = isHome
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="manifest" href="/assets/site.webmanifest" />
     <meta name="theme-color" content="#FFF8EE" />
+    <script type="speculationrules" is:inline set:html={JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/go/*', '/admin/*', '/api/*', '/hladat/*', '/*?*'] } }] }, eagerness: 'moderate' }] })}></script>
     <meta property="og:locale" content="sk_SK" />
     <meta property="og:site_name" content="Kuponmat.sk" />
     <meta property="og:type" content={ogType} />

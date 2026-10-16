@@ -4,7 +4,7 @@ export function csp(analytics: boolean): string {
   const gaConnect = analytics ? ' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com' : '';
   return [
     "default-src 'self'",
-    `script-src 'self'${ga}`,
+    `script-src 'self' 'inline-speculation-rules'${ga}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data:${analytics ? ' https://*.google-analytics.com https://www.googletagmanager.com' : ''}`,
     "frame-src https://maps.google.com https://www.google.com",
@@ -28,5 +28,6 @@ export function securityHeaders(analytics: boolean): Record<string, string> {
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    'X-Permitted-Cross-Domain-Policies': 'none',
   };
 }

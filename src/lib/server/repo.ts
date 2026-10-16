@@ -323,7 +323,7 @@ export class Repo {
 
   async flyers(where: string, params: Param[], limit = 24) {
     return this.db.all<FlyerView>(
-      `SELECT f.id, f.slug, f.title, f.valid_from, f.valid_to, f.page_count, f.updated_at, c.slug AS chain_slug, c.name AS chain_name, (f.source LIKE '%:derived') AS end_derived,
+      `SELECT f.id, f.slug, f.title, f.valid_from, f.valid_to, f.page_count, f.updated_at, c.slug AS chain_slug, c.name AS chain_name, (f.source LIKE '%:derived') AS end_derived, (f.source LIKE 'feed:%') AS has_thumbs,
         (SELECT m.r2_key FROM flyer_pages p JOIN media m ON m.id = p.media_id WHERE p.flyer_id = f.id ORDER BY p.page_no LIMIT 1) AS cover_key
        FROM flyers f JOIN flyer_chains c ON c.id = f.chain_id AND c.disabled = 0
        WHERE f.market = ? AND f.status = 'published' ${where ? 'AND ' + where : ''} ORDER BY f.valid_from DESC, f.id DESC LIMIT ?`,
@@ -333,7 +333,7 @@ export class Repo {
 
   async flyerBySlug(slug: string) {
     return this.db.first<FlyerView & { chain_id: number; chain_store_id: number | null }>(
-      `SELECT f.id, f.slug, f.title, f.valid_from, f.valid_to, f.page_count, f.updated_at, f.chain_id, c.slug AS chain_slug, c.name AS chain_name, c.store_id AS chain_store_id, NULL AS cover_key, (f.source LIKE '%:derived') AS end_derived
+      `SELECT f.id, f.slug, f.title, f.valid_from, f.valid_to, f.page_count, f.updated_at, f.chain_id, c.slug AS chain_slug, c.name AS chain_name, c.store_id AS chain_store_id, NULL AS cover_key, (f.source LIKE '%:derived') AS end_derived, (f.source LIKE 'feed:%') AS has_thumbs
        FROM flyers f JOIN flyer_chains c ON c.id = f.chain_id AND c.disabled = 0 WHERE f.market = ? AND f.slug = ? AND f.status = 'published'`,
       [this.market, slug],
     );
@@ -376,6 +376,6 @@ export class Repo {
   }
 }
 
-export interface FlyerView { id: number; slug: string; title: string; valid_from: string; valid_to: string; page_count: number; updated_at: number; chain_slug: string; chain_name: string; cover_key: string | null; /** end of validity is derived (the chain publishes only a start date) — show "od …" only */ end_derived: number }
+export interface FlyerView { id: number; slug: string; title: string; valid_from: string; valid_to: string; page_count: number; updated_at: number; chain_slug: string; chain_name: string; cover_key: string | null; /** end of validity is derived (the chain publishes only a start date) — show "od …" only */ end_derived: number; /** imported by the feed pipeline → 480 px previews (t-NN) exist next to the full pages (s-NN) */ has_thumbs: number }
 
 import { localDay as localDayOf } from '../core/dates';
