@@ -55,7 +55,7 @@ async function robotsAllows(origin: string): Promise<boolean> {
 
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
-const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; homepage_url: string | null; bucket: string | null }>("SELECT id, slug, name, domain, homepage_url, bucket FROM stores WHERE market = 'sk' AND status = 'published' AND restricted_reason IS NULL ORDER BY slug");
+const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; homepage_url: string | null; bucket: string | null }>("SELECT id, slug, name, domain, homepage_url, bucket FROM stores WHERE market = 'sk' AND status = 'published' ORDER BY slug");
 let done = 0;
 for (const s of stores) {
   if (only && !only.has(s.slug)) continue;
