@@ -1,0 +1,34 @@
+---
+/** Sale hub: e-shops with a running sale / outlet / discount section (queries: "{obchod} výpredaj", "výpredaj {kategória}"). Only real offers of the shops. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import { site } from '../../lib/server/site';
+import { cleanTitle } from '../../lib/core/offer-view';
+import { monthYear } from '../../lib/core/dates';
+
+const s = site();
+const rows = await s.repo.offers("(o.title LIKE 'Akciová sekcia%' OR o.search_norm LIKE '%vypredaj%' OR o.search_norm LIKE '%outlet%' OR o.search_norm LIKE '%sale%' OR o.search_norm LIKE '%zlavy az%')", [], 300);
+const byStore = new Map<number, { store: string; slug: string; title: string }>();
+for (const o of rows) if (!byStore.has(o.store_id)) byStore.set(o.store_id, { store: o.store_name, slug: o.store_slug, title: cleanTitle(o.title) });
+const list = [...byStore.values()].sort((a, b) => a.store.localeCompare(b.store, 'sk'));
+const faq = [
+  { q: 'Kedy sú výpredaje v e-shopoch?', a: 'Najväčšie výpredaje bývajú po sezóne (január, júl), počas Black Friday a pred Vianocami. Konkrétne termíny určuje každý obchod, preto pri jednotlivých obchodoch uvádzame len to, čo obchod zverejnil.' },
+  { q: 'Ako nájsť skutočnú zľavu vo výpredaji?', a: 'Porovnajte cenu s bežnou cenou produktu a skontrolujte podmienky obchodu. Pri tovare z výpredaja býva obmedzené vrátenie alebo množstvo, preto si ich prečítajte pred objednávkou.' },
+];
+---
+<Base title={`Výpredaj ${monthYear(s.now)} – e-shopy s výpredajom a zľavami | Kuponmat.sk`} description={`Výpredaj v slovenských e-shopoch: ${list.slice(0, 6).map((x) => x.store).join(', ')} a ďalšie. Odkazy na výpredajové sekcie a aktuálne akcie obchodov.`} noindex={list.length < 5} pageType="sale">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[['Výpredaj', '']]} />
+    <div class="km-letak-obchod-header"><h1>Výpredaj a zľavy v e-shopoch</h1><p class="km-store-intro">Obchody, ktoré majú na svojom webe výpredaj, outlet alebo sekciu zliav. Pri každom nájdete odkaz na našu stránku obchodu s aktuálnymi kupónmi a akciami.</p></div>
+    {list.length ? (
+      <div class="km-akce-tabulka-wrap km-table-wrap">
+        <table class="km-akce-tabulka km-table">
+          <thead><tr><th scope="col">Obchod</th><th scope="col">Ponuka</th></tr></thead>
+          <tbody>{list.map((r) => <tr><td><a href={`/obchod/${r.slug}/`}>Výpredaj {r.store}</a></td><td>{r.title}</td></tr>)}</tbody>
+        </table>
+      </div>
+    ) : <p class="km-letak-prazdny">Výpredaje práve pripravujeme.</p>}
+    <section class="km-store-faq"><h2>Časté otázky o výpredajoch</h2><Faq items={faq} /></section>
+  </div></main>
+</Base>
