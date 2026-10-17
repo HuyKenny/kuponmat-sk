@@ -49,6 +49,7 @@ const nCodes = data ? data.active.filter((o) => o.type === 'code').length : 0;
 const nDeals = data ? data.active.length - nCodes : 0;
 const bestPct = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => Math.round(o.discount_value! / 100))) : 0;
 const bestFixed = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'amount' && o.currency === 'EUR' && o.discount_value).map((o) => Math.round(o.discount_value! / 100))) : 0;
+const nShip = data ? data.active.filter((o) => o.type !== 'code' && o.discount_kind === 'free_shipping').length : 0;
 const visitHref = store && data?.link ? `/go/s/${store.slug}/` : store?.homepage_url ?? null;
 const visitRel = data?.link ? 'nofollow sponsored' : 'nofollow noopener';
 const itemList = data && data.active.length
@@ -104,6 +105,14 @@ const webPage = store && data
       </div>
 
       <h2 class="km-coupon-list-heading">{t.store.listHeading(name, store.kind)}</h2>
+      {data.active.length > 3 && !casino && (nCodes > 0 && nDeals > 0) && (
+        <div class="km-filter" role="group" aria-label="Filtrovať ponuky">
+          <button type="button" class="km-filter-btn is-active" data-km-filter="all">Všetky ({data.active.length})</button>
+          {nCodes > 0 && <button type="button" class="km-filter-btn" data-km-filter="code">Zľavové kódy ({nCodes})</button>}
+          {nDeals - nShip > 0 && <button type="button" class="km-filter-btn" data-km-filter="deal">Akcie ({nDeals - nShip})</button>}
+          {nShip > 0 && <button type="button" class="km-filter-btn" data-km-filter="ship">Doprava zadarmo ({nShip})</button>}
+        </div>
+      )}
       {groups ? groups.map((g) => (
         <Fragment>
           <h2 class="km-coupon-group-heading">{labels[g.key]} <span class="km-coupon-group-count">({g.items.length})</span></h2>
@@ -145,7 +154,7 @@ const webPage = store && data
           <p>Black Friday {bfYear} je v piatok {bfText}. Akcie a kupóny {name} na Black Friday pridávame na túto stránku, len čo ich obchod zverejní – vráťte sa sem, alebo si pozrite <a href="/black-friday/">prehľad Black Friday {bfYear}</a> s ďalšími obchodmi.</p>
         </section>
       )}
-      <div class="km-store-description">
+      {(store.description_html || (data.active.length > 0 && !casino) || store.free_shipping_from_minor !== null) && <div class="km-store-description">
         {store.description_html && <Fragment set:html={store.description_html} />}
         {data.active.length > 0 && !casino && (
           <Fragment>
@@ -163,7 +172,7 @@ const webPage = store && data
           </Fragment>
         )}
         {store.free_shipping_from_minor !== null && <p>Doprava zadarmo v obchode {name}: pri objednávke od {formatEur(store.free_shipping_from_minor)} (údaj obchodu pre Slovensko).</p>}
-      </div>
+      </div>}
 
       {faq.length > 0 && (
         <section class="km-store-faq">

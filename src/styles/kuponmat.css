@@ -4168,6 +4168,12 @@ img.km-logo {
 .km-kasina-list { margin: 8px 0 0; padding-left: 20px; }
 .km-kasina-list li { margin: 4px 0; }
 
-.km-store-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 8px 0 10px; padding: 0; font-size: 14px; color: var(--km-muted, #555); }
-.km-store-stats li { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; opacity: .9; }
+.km-store-stats { display: flex; flex-wrap: wrap; gap: 6px 10px; list-style: none; margin: 8px 0 10px; padding: 0; font-size: 14px; color: var(--ink-2); }
+.km-store-stats li { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--paper); }
 .km-store-stats strong { color: inherit; }
+
+.km-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.km-filter-btn { font: inherit; font-size: 14px; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.km-filter-btn.is-active { background: var(--ink); color: var(--paper); }
+.km-filter-btn:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+.km-coupon-list-item[hidden], .km-coupon-group-heading[hidden] { display: none; }
