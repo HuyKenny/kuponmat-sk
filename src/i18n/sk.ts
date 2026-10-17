@@ -178,7 +178,11 @@ export const t = {
     upcoming: (name: string) => `Pripravované ponuky ${name}`,
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
     /** SERP title: brand + the money query ("zľavový kód") + month (freshness) + count; trimmed to ~60 characters. */
-    serpTitle: (name: string, month: string, n: number) => {
+    serpTitle: (name: string, month: string, n: number, bestPct = 0) => {
+      if (n > 0 && bestPct >= 10) {
+        const withPct = `${name} zľavový kód až ${bestPct} % | ${month}`; // the biggest literal discount in our data is a stronger SERP hook than the count
+        if (withPct.length <= 62) return withPct;
+      }
       const full = n > 0 ? `${name} zľavový kód ${month} – ${n} ${plural(n, 'ponuka', 'ponuky', 'ponúk')}` : `${name} zľavový kód a kupóny | ${month}`;
       if (full.length <= 62) return full;
       const mid = `${name} zľavový kód ${month}`;
