@@ -526,7 +526,25 @@ function initConsent(): void {
   );
 }
 
+function initFilter(): void {
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-km-filter]');
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      const f = b.dataset.kmFilter;
+      btns.forEach((x) => x.classList.toggle('is-active', x === b));
+      document.querySelectorAll<HTMLElement>('.km-coupon-list-item[data-km-kind]').forEach((r) => {
+        r.hidden = f !== 'all' && r.dataset.kmKind !== f;
+      });
+      document.querySelectorAll<HTMLElement>('.km-coupon-group-heading').forEach((h) => {
+        const list = h.nextElementSibling;
+        h.hidden = !!list && !list.querySelector('.km-coupon-list-item:not([hidden])');
+      });
+    }),
+  );
+}
+
 function init(): void {
+  initFilter();
   initAutocomplete();
   initModal();
   initExpiry();
