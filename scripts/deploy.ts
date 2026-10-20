@@ -61,8 +61,8 @@ if (argv.includes('--secrets')) {
   const af = readEnv('.affial-credentials.env');
   const ap = readEnv('.affiliateport-credentials.env');
   const web = { ACCESS_AUD: sk[`ACCESS_AUD${suffix}`], CSRF_SECRET: sk[`CSRF_SECRET${suffix}`], IP_HASH_SALT: sk[`IP_HASH_SALT${suffix}`], IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`] };
-  const importer = { IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`], EHUB_PUBLISHER_ID: km.EHUB_PUBLISHER_ID, EHUB_API_KEY: km.EHUB_API_KEY, CJ_API_KEY: km.CJ_API_KEY, CJ_WEBSITE_ID: sk.CJ_WEBSITE_ID_SK || km.CJ_WEBSITE_ID, AFFIAL_AID: af.AFFIAL_AID, DOGNET_EMAIL: km.DOGNET_EMAIL, DOGNET_PASSWORD: km.DOGNET_PASSWORD, DOGNET_CHANNEL_CODE: sk.DOGNET_CHANNEL_CODE_SK || km.DOGNET_CHANNEL_CODE, // kuponmat.sk has its own Dognet channel (57IhYiWw, id 35365) AFFILIATEPORT_API_KEY_FULL: ap.AFFILIATEPORT_API_KEY_FULL, ESPOLUPRACE_NETWORK_ID: km.ESPOLUPRACE_NETWORK_ID, ESPOLUPRACE_API_KEY: km.ESPOLUPRACE_API_KEY, CJ_CID: '4867607' };
-  // CJ: kuponmat.sk has its own website (PID 101379513, same CID 4867607) → SK clicks are separate from kuponmat.cz
+  const importer = { IMPORT_SHARED_SECRET: sk[`IMPORT_SHARED_SECRET${suffix}`], EHUB_PUBLISHER_ID: km.EHUB_PUBLISHER_ID, EHUB_API_KEY: km.EHUB_API_KEY, CJ_API_KEY: km.CJ_API_KEY, CJ_WEBSITE_ID: sk.CJ_WEBSITE_ID_SK || km.CJ_WEBSITE_ID, AFFIAL_AID: af.AFFIAL_AID, DOGNET_EMAIL: km.DOGNET_EMAIL, DOGNET_PASSWORD: km.DOGNET_PASSWORD, DOGNET_CHANNEL_CODE: sk.DOGNET_CHANNEL_CODE_SK || km.DOGNET_CHANNEL_CODE, AFFILIATEPORT_API_KEY_FULL: ap.AFFILIATEPORT_API_KEY_FULL, ESPOLUPRACE_NETWORK_ID: km.ESPOLUPRACE_NETWORK_ID, ESPOLUPRACE_API_KEY: km.ESPOLUPRACE_API_KEY, CJ_CID: '4867607' };
+  // Dognet: kuponmat.sk has its own channel 57IhYiWw (DOGNET_CHANNEL_CODE_SK). CJ: kuponmat.sk has its own website (PID 101379513, same CID 4867607) → SK clicks are separate from kuponmat.cz
   for (const [name, obj] of [['web', web], ['import', importer]] as const) {
     const missing = Object.entries(obj).filter(([, v]) => !v).map(([k]) => k);
     if (missing.length) throw new Error(`${name}: missing secret values ${missing.join(', ')}`);
