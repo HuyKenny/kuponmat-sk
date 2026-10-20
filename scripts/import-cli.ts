@@ -24,6 +24,7 @@ for (const f of ['.kuponmat-credentials.env', '.kuponmat-sk-credentials.env', '.
 }
 if (secrets.CJ_WEBSITE_ID_SK) secrets.CJ_WEBSITE_ID = secrets.CJ_WEBSITE_ID_SK; // kuponmat.sk's own CJ website
 secrets.CJ_CID = '4867607';
+if (secrets.DOGNET_CHANNEL_CODE_SK) secrets.DOGNET_CHANNEL_CODE = secrets.DOGNET_CHANNEL_CODE_SK; // kuponmat.sk's own Dognet channel
 secrets.AFFILIATEPORT_PARTNER_ID = '5453';
 
 const db = openTarget(target);
