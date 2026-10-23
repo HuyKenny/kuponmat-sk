@@ -43,13 +43,12 @@ const labels = t.store.groups(name);
 const faq = store && data ? storeFaq(store, data.active) : [];
 // SERP title/description are generated from live data (brand + "zľavový kód" + month + count) — the editorial seo_title/seo_description
 // rarely contain the money query. They are used only for casino stores, where the generated wording does not fit.
-const bestPctForTitle = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => Math.round(o.discount_value! / 100))) : 0;
-const title = store ? (casino && store.seo_title ? store.seo_title : t.store.serpTitle(name, monthYear(s.now), data!.active.length, bestPctForTitle)) : '';
+const bestPct = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => Math.round(Number(o.discount_value) / 100))) : 0;
+const title = store ? (casino && store.seo_title ? store.seo_title : t.store.serpTitle(name, monthYear(s.now), data!.active.length, bestPct)) : '';
 const desc = store ? (casino && store.seo_description ? store.seo_description : t.store.serpDesc(name, data!.active.length, data!.updated ? dmy(data!.updated) : null, (store.domain ?? '').replace(/^www\./, '') || null)) : '';
 const nCodes = data ? data.active.filter((o) => o.type === 'code').length : 0;
 const nDeals = data ? data.active.length - nCodes : 0;
-const bestPct = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => Math.round(o.discount_value! / 100))) : 0;
-const bestFixed = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'amount' && o.currency === 'EUR' && o.discount_value).map((o) => Math.round(o.discount_value! / 100))) : 0;
+const bestFixed = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'amount' && o.currency === 'EUR' && o.discount_value).map((o) => Math.round(Number(o.discount_value) / 100))) : 0;
 const nShip = data ? data.active.filter((o) => o.type !== 'code' && o.discount_kind === 'free_shipping').length : 0;
 const visitHref = store && data?.link ? `/go/s/${store.slug}/` : store?.homepage_url ?? null;
 const visitRel = data?.link ? 'nofollow sponsored' : 'nofollow noopener';

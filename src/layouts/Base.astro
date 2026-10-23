@@ -76,6 +76,8 @@ const organization = isHome
     <meta name="twitter:card" content={twitterCard} />
     {organization && <JsonLd data={organization} />}
     {jsonLd.map((d) => <JsonLd data={d} />)}
+    {analytics && <script is:inline src="/assets/ga-init.js?v=1" data-id={s.env.GA4_ID} data-page-type={pageType} data-merchant={merchant}></script>}
+    {analytics && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${s.env.GA4_ID}`}></script>}
   </head>
   <body data-page-type={pageType} data-merchant={merchant} data-analytics={analytics ? s.env.GA4_ID : undefined}>
     {env === 'staging' && <div class="km-env-banner">STAGING — testovacie prostredie, neindexuje sa</div>}
