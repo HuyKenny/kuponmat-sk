@@ -77,7 +77,8 @@
         "MARKET": "sk",
         "ALLOWED_HOSTS": "kuponmat.sk",
         "REQUIRE_ACCESS_EVERYWHERE": "0",
-        "ANALYTICS_ENABLED": "0",
+        "ANALYTICS_ENABLED": "1",
+        "GA4_ID": "G-84H0EXXNQQ",
         "ACCESS_TEAM_DOMAIN": "proud-pine-5d46.cloudflareaccess.com"
       }
     }
