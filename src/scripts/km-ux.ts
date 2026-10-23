@@ -493,30 +493,18 @@ function initConsent(): void {
   const id = document.body.dataset.analytics;
   const bar = $('[data-km-consent-bar]');
   const consent = /(?:^|;\s*)km_consent=([01])/.exec(document.cookie)?.[1];
-  const load = () => {
-    if (!id || document.getElementById('km-gtag')) return;
-    const w = window as unknown as { dataLayer: unknown[]; gtag: (...a: unknown[]) => void };
-    w.dataLayer = w.dataLayer || [];
-    w.gtag = function gtag() {
-      // eslint-disable-next-line prefer-rest-params
-      w.dataLayer.push(arguments);
-    };
-    w.gtag('js', new Date());
-    w.gtag('config', id, { page_type: document.body.dataset.pageType, merchant_slug: document.body.dataset.merchant || undefined });
-    const s = document.createElement('script');
-    s.id = 'km-gtag';
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
-    document.head.appendChild(s);
+  // the tag itself is loaded in <head> (public/assets/ga-init.js, Consent Mode v2: storage denied until the visitor agrees)
+  const setConsent = (granted: boolean) => {
+    const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+    if (id && typeof w.gtag === 'function') w.gtag('consent', 'update', { analytics_storage: granted ? 'granted' : 'denied' });
   };
-  if (id && consent === '1') load();
   if (bar && id && consent === undefined) bar.hidden = false;
   document.querySelectorAll<HTMLElement>('[data-km-consent]').forEach((b) =>
     b.addEventListener('click', () => {
       const v = b.dataset.kmConsent === '1' ? '1' : '0';
       document.cookie = `km_consent=${v}; Max-Age=${180 * 86400}; Path=/; SameSite=Lax; Secure`;
       if (bar) bar.hidden = true;
-      if (v === '1') load();
+      setConsent(v === '1');
     }),
   );
   document.querySelectorAll<HTMLElement>('[data-km-cookie-settings]').forEach((b) =>
