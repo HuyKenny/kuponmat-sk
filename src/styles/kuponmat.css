@@ -4177,3 +4177,13 @@ img.km-logo {
 .km-filter-btn.is-active { background: var(--ink); color: var(--paper); }
 .km-filter-btn:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
 .km-coupon-list-item[hidden], .km-coupon-group-heading[hidden] { display: none; }
+
+.km-footer .km-gpref { display: inline-flex; align-items: center; gap: 10px; margin-top: 4px; padding: 9px 14px 9px 12px; background: var(--paper); border: var(--bw) solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); text-decoration: none; transition: transform .12s ease, box-shadow .12s ease; }
+.km-footer .km-gpref:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); text-decoration: none; color: var(--ink); }
+.km-footer .km-gpref:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.km-footer .km-gpref:focus-visible { outline: 3px solid var(--tomato); outline-offset: 3px; }
+.km-gpref-ico { flex: none; color: var(--tomato); }
+.km-gpref-txt { display: flex; flex-direction: column; line-height: 1.25; }
+.km-gpref-txt strong { font-size: 14px; }
+.km-gpref-txt small { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.km-gpref-arr { flex: none; margin-left: 2px; }
