@@ -17,7 +17,7 @@
     "staging": {
       "name": "kuponmat-sk-import-staging",
       "workers_dev": false,
-      "triggers": { "crons": ["*/30 * * * *"] },
+      "triggers": { "crons": ["*/30 * * * 1"] },
       "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-staging", "database_id": "701a77f3-16ca-47dc-ba48-13738d062a7e", "migrations_dir": "../../migrations" }],
       "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" }
     },
