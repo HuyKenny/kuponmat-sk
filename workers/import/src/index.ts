@@ -1,6 +1,6 @@
 /**
  * kuponmat-sk import Worker.
- *  - scheduled (every 30 min, UTC): runs sources that are due (next_run_at) or have a checkpointed run in progress;
+ *  - scheduled (every 30 min 02–07 UTC = once a day, Kenny 3. 11.): runs sources that are due (next_run_at) or have a checkpointed run in progress;
  *    at most 2 sources and 10 pages per source per invocation (bounded CPU/wall time).
  *  - fetch POST /run?source=…[&dry=1]: manual run from the admin through the service binding. Requires the shared
  *    secret header; the Worker has no public route in production (workers_dev off) so only the binding reaches it.
