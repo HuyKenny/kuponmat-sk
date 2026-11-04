@@ -45,7 +45,7 @@ const twitterCard = ogImage ? 'summary' : 'summary_large_image';
 // SERP titles are cut at ~60 characters: drop the trailing " | month" / site suffix instead of letting Google cut mid-word
 const seoTitle = title.length > 62 && title.includes(' | ') ? title.slice(0, title.lastIndexOf(' | ')) : title;
 const organization = isHome
-  ? { '@context': 'https://schema.org', '@type': 'Organization', name: 'Kuponmat.sk', url: s.siteUrl + '/', logo: s.siteUrl + '/assets/icon-512.png', email: 'info@kuponmat.sk', sameAs: ['https://kuponmat.cz/'] }
+  ? { '@context': 'https://schema.org', '@type': 'Organization', name: 'Kuponmat.sk', url: s.siteUrl + '/', logo: s.siteUrl + '/assets/icon-512.png', email: 'info@kuponmat.sk', sameAs: ['https://kuponmat.cz/'], founder: { '@type': 'Person', '@id': 'https://huy.cz/#kenny', name: 'Ha Duy Huy', alternateName: 'Kenny', url: 'https://huy.cz/', jobTitle: 'SEO konzultant' } }
   : null;
 ---
 <!doctype html>
