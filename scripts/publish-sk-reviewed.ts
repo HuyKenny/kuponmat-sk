@@ -11,6 +11,8 @@ const apply = argv.includes('--apply');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
 const LIST = [
   { slug: 'mannavita-com', home: 'https://www.mannavita.sk/', domain: 'mannavita.sk', evidence: 'mannavita.sk: slovenský e-shop (lang sk, € ceny)' },
+  { slug: 'canatura', home: 'https://www.canatura.com/sk/', domain: 'canatura.com', evidence: 'canatura.com/sk/: slovenská verzia (lang sk, € ceny), Dognet SK kanál schválený (7. 11. 2026)' },
+  { slug: 'eshop-hillvital', home: 'https://eshop.hillvital.eu/', domain: 'eshop.hillvital.eu', evidence: 'eshop.hillvital.eu: slovenský e-shop (lang sk, € ceny), Dognet SK kanál schválený (7. 11. 2026)' },
   { slug: 'watchclick-com', home: 'https://watchclick.com/sk/', domain: 'watchclick.com', evidence: 'watchclick.com/sk/: slovenská verzia (lang sk, € ceny)' },
 ];
 const db = openTarget(target);
