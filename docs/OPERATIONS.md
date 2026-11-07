@@ -90,3 +90,9 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 - `scripts/apply-store-shipping.ts`: doslovné fakty z webů obchodů na pozici 4–20 (doprava zadarmo → `stores.free_shipping_from_minor` + nabídka, kódy BABY40 Rastlinkovo, 25WOW bonprix do 11. 11.).
 - `scripts/check-store-domains.ts`: kontrola domovských stránek všech obchodů (přebrané domény se spamem, parkování, přesměrování). 7. 11.: hairburst.sk = thajský slot spam → obchod skrytý; housebrand.sk zaparkovaná → housebrand.com/sk/sk/; skylink → Canal+ (skrytý). Pouštět měsíčně.
 - Odkazy na kuponmat.sk: kuponmat.cz patička + „Nakupujete zo Slovenska?“ u obchodů s ověřeným párem (`includes/hreflang-sk.php`), kuzelnemiesta.sk patička. Gambling weby (spiny.sk, ziveprenosy.sk) záměrně ne.
+
+## SEO fáze 7 (7. 11. 2026)
+- Content gap (Marketing Miner, vs topkody/vasekupony/tipli): 100 dotazů, skoro vše brandové; obchody už na webu jsou, brání indexace (Alza, About You, Dr. Max nejsou známé Googlu).
+- Přidány 4F Store, H&M; Lepšia TV vynechána (doména neodpovídá).
+- Nové huby `/cyber-monday/` a `/vianocne-zlavy/`: noindex a mimo sitemapu, dokud nejsou ≥ 3 nabídky, které samy zmiňují téma (`sitemap.ts` pageEntries).
+- 123 obchodů dostalo text (83 z webů obchodů, 40 z obecné znalosti bez čísel); 19 malých obchodů čeká na podklady.
