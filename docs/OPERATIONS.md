@@ -78,3 +78,10 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 - `/.well-known/security.txt`; CI `.github/workflows/ci.yml` (check, lint, test, verify:secrets, `pnpm audit --prod`, týdně); Dependabot; `scripts/backup-d1.ts` (JSON export všech tabulek do `backups/kuponmat-sk/`).
 - Čeká na povolení (DNS): smazání wildcardu `*.kuponmat.sk` a WEDOS A/AAAA u `www`; DNSSEC (DS ručně v panelu WEDOS).
 - Sitemapy: `sitemap-letaky.xml` (image sitemap prvních 3 stran běžících letáků).
+
+## SEO fáze 5 (7. 11. 2026)
+- Titulek/description obchodu se skládá z doložených údajů (`t.store.serpTitle/serpDesc`, `SerpFacts`): vždy „{obchod} zľavový kód“ na začátku, pak BF nabídka v listopadu > počet kódů > „až X %“ > doprava zadarmo od X €. Datum jen když je < 14 dní.
+- Homepage „Najhľadanejšie obchody“ = `settings.top_demand_store_ids` (`scripts/set-top-demand.ts`), zobrazí se i obchod bez nabídky (kvůli indexaci).
+- Import zahazuje bannerové kreativy (`isBannerTitle`, `src/lib/core/text.ts`); jednorázově `scripts/hide-banner-offers.ts`.
+- Fronta review: `scripts/review-pass-2026-11.ts` (jen SK landing page, doslovný překlad titulku, titulek zamčený).
+- Měření: `python3 scripts/gsc-weekly.py` → `reports/kuponmat-sk/gsc-YYYY-MM-DD.md` (baseline 7. 11.: 50 kliků / 2 384 impr., indexováno 7/25 hlavních značek).
