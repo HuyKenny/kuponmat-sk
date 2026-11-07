@@ -85,3 +85,8 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 - Import zahazuje bannerové kreativy (`isBannerTitle`, `src/lib/core/text.ts`); jednorázově `scripts/hide-banner-offers.ts`.
 - Fronta review: `scripts/review-pass-2026-11.ts` (jen SK landing page, doslovný překlad titulku, titulek zamčený).
 - Měření: `python3 scripts/gsc-weekly.py` → `reports/kuponmat-sk/gsc-YYYY-MM-DD.md` (baseline 7. 11.: 50 kliků / 2 384 impr., indexováno 7/25 hlavních značek).
+
+## Fáze 6 (7. 11. 2026)
+- `scripts/apply-store-shipping.ts`: doslovné fakty z webů obchodů na pozici 4–20 (doprava zadarmo → `stores.free_shipping_from_minor` + nabídka, kódy BABY40 Rastlinkovo, 25WOW bonprix do 11. 11.).
+- `scripts/check-store-domains.ts`: kontrola domovských stránek všech obchodů (přebrané domény se spamem, parkování, přesměrování). 7. 11.: hairburst.sk = thajský slot spam → obchod skrytý; housebrand.sk zaparkovaná → housebrand.com/sk/sk/; skylink → Canal+ (skrytý). Pouštět měsíčně.
+- Odkazy na kuponmat.sk: kuponmat.cz patička + „Nakupujete zo Slovenska?“ u obchodů s ověřeným párem (`includes/hreflang-sk.php`), kuzelnemiesta.sk patička. Gambling weby (spiny.sk, ziveprenosy.sk) záměrně ne.
