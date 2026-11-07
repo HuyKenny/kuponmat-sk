@@ -88,3 +88,9 @@ export function fnv1a(s: string): string {
   }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
+
+/** A banner/creative size in place of an offer title ("1080x1920", "… 300x250", "… banner …") — link feeds deliver these as "offers". */
+export function isBannerTitle(title: string): boolean {
+  const t = title.trim();
+  return /\b\d{3,4}\s*[x×]\s*\d{2,4}\b/i.test(t) || /\bbanner\b/i.test(t);
+}

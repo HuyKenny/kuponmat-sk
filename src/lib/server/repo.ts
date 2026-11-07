@@ -4,7 +4,7 @@
  * "Nedávno skončené" sections (14 days).
  */
 import type { Db, Param } from '../db/types';
-import { normalize, compact } from '../core/text';
+import { normalize, compact, isBannerTitle } from '../core/text';
 
 export interface OfferView {
   id: number;
@@ -174,7 +174,7 @@ export class Repo {
     const out: OfferView[] = [];
     for (const r of rows) {
       const k = normalize(r.title);
-      if (seen.has(k)) continue;
+      if (seen.has(k) || isBannerTitle(r.title)) continue;
       seen.add(k);
       out.push(r);
       if (out.length >= limit) break;

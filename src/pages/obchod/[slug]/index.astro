@@ -49,7 +49,9 @@ const shipOffer = data ? data.active.filter((o) => o.discount_kind === 'free_shi
   .concat(store?.free_shipping_from_minor ? [store.free_shipping_from_minor] : []).sort((a, b) => a - b)[0] : undefined;
 const bfSeason = (() => { const d = new Date(s.now * 1000); return d.getUTCMonth() === 10 || (d.getUTCMonth() === 11 && d.getUTCDate() <= 1); })();
 const bfOffer = data && bfSeason ? data.active.find((o) => /black\s*(friday|weeks?|week)|cyber\s*monday/i.test(o.title)) : undefined;
-const topOffer = data ? (bfOffer ?? data.active.find((o) => o.type === 'code') ?? data.active[0]) : undefined;
+// lead of the description: a concrete offer; a bare link to the shop's sale section says nothing in a snippet
+const concrete = data ? data.active.filter((o) => !/^akciová sekcia/i.test(o.title)) : [];
+const topOffer = bfOffer ?? concrete.find((o) => o.type === 'code') ?? concrete.find((o) => o.discount_value) ?? concrete[0];
 // "updated" is shown only when it is recent — a two-week-old date in the snippet reads as an abandoned page
 const fresh = data?.updated && s.now - data.updated < 14 * 86_400 ? dmy(data.updated) : null;
 const facts: SerpFacts = { n: data?.active.length ?? 0, codes: nCodes, bestPct, shipEur: shipOffer ? Math.round(shipOffer / 100) : null, bf: !!bfOffer, year: new Date(s.now * 1000).getUTCFullYear(), topTitle: topOffer ? cleanTitle(topOffer.title) : null, updated: fresh, domain: (store?.domain ?? '').replace(/^www\./, '') || null };

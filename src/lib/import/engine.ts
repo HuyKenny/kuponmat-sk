@@ -11,7 +11,7 @@
  *  - editor wins: columns listed in locked_fields are never overwritten
  */
 import type { Db, Param } from '../db/types';
-import { fnv1a, hostOf, normalize, slugify } from '../core/text';
+import { fnv1a, hostOf, isBannerTitle, normalize, slugify } from '../core/text';
 import { ADAPTERS } from './adapters';
 import { Http, type Transport } from './http';
 import type { Adapter, CampaignDraft, OfferDraft } from './types';
@@ -120,11 +120,7 @@ function sqlIn(n: number): string {
   return Array.from({ length: n }, () => '?').join(',');
 }
 
-/** A banner/creative size in place of an offer title ("1080x1920", "… 300x250", "… banner …"). */
-export function isBannerTitle(title: string): boolean {
-  const t = title.trim();
-  return /^\d{3,4}\s*[x×]\s*\d{2,4}$/i.test(t) || /\b\d{3,4}\s*[x×]\s*\d{2,4}\b/i.test(t) || /\bbanner\b/i.test(t);
-}
+export { isBannerTitle };
 
 export async function runImport(db: Db, opts: RunOptions): Promise<RunReport> {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
