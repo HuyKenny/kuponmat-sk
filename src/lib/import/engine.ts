@@ -120,6 +120,12 @@ function sqlIn(n: number): string {
   return Array.from({ length: n }, () => '?').join(',');
 }
 
+/** A banner/creative size in place of an offer title ("1080x1920", "… 300x250", "… banner …"). */
+export function isBannerTitle(title: string): boolean {
+  const t = title.trim();
+  return /^\d{3,4}\s*[x×]\s*\d{2,4}$/i.test(t) || /\b\d{3,4}\s*[x×]\s*\d{2,4}\b/i.test(t) || /\bbanner\b/i.test(t);
+}
+
 export async function runImport(db: Db, opts: RunOptions): Promise<RunReport> {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const report: RunReport = { status: 'success', runId: null, complete: false, pages: 0, fetched: 0, inserted: 0, updated: 0, unchanged: 0, skipped: 0, toReview: 0, deactivated: 0, errors: [], message: '' };
@@ -164,6 +170,12 @@ export async function runImport(db: Db, opts: RunOptions): Promise<RunReport> {
 
     for (let i = 0; i < maxPages; i++) {
       const page = await adapter.fetchPage(ctx, cursor);
+      // creative banners come through the link feeds as "offers" titled "1080x1920" / "TOUS PL - FALL - 300X250" — not a deal
+      const banners = page.offers.filter((o) => isBannerTitle(o.title));
+      if (banners.length) {
+        page.offers = page.offers.filter((o) => !isBannerTitle(o.title));
+        page.skipped = [...page.skipped, ...banners.map((o) => ({ externalId: o.externalId, reason: `banner creative, not an offer: ${o.title.slice(0, 80)}` }))];
+      }
       report.pages++;
       report.fetched += page.offers.length + page.skipped.length;
       report.skipped += page.skipped.length;

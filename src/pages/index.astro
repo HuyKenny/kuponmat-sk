@@ -46,7 +46,8 @@ const top = perStore(topRaw, 1, 8);
 const soon = perStore(soonRaw, 1, 8);
 const latest = perStore(latestRaw, 2, 12);
 const hero = top.filter((o) => o.logo_key).slice(0, 3);
-const topDemand = (await s.repo.storesByIds(topDemandIds)).filter((x) => x.logo_key && x.active > 0 && !x.adult);
+// demand brands are linked even without a live offer: the homepage link is what gets them crawled and indexed
+const topDemand = (await s.repo.storesByIds(topDemandIds)).filter((x) => !x.adult);
 const newStores = [...all].filter((x) => x.kind !== 'casino' && x.logo_key && x.active > 0).sort((a, b) => b.created_at - a.created_at).slice(0, 18);
 const prio = all.filter((x) => x.active > 0 && x.kind !== 'casino').slice(0, 80);
 const letters = [...new Set(all.map((x) => letterOf(x.name)))].sort((a, b) => (a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b)));

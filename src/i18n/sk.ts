@@ -4,6 +4,9 @@
  */
 import { plural } from '../lib/core/text';
 
+/** Facts behind a store's SERP snippet — every value comes from live offers or the store record. */
+export interface SerpFacts { n: number; codes: number; bestPct: number; shipEur: number | null; bf: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
+
 export const t = {
   lang: 'sk',
   locale: 'sk-SK',
@@ -177,22 +180,33 @@ export const t = {
     }),
     upcoming: (name: string) => `Pripravované ponuky ${name}`,
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
-    /** SERP title: brand + the money query ("zľavový kód") + month (freshness) + count; trimmed to ~60 characters. */
-    serpTitle: (name: string, month: string, n: number, bestPct = 0) => {
-      if (n > 0 && bestPct >= 10) {
-        const withPct = `${name} zľavový kód až ${bestPct} % | ${month}`; // the biggest literal discount in our data is a stronger SERP hook than the count
-        if (withPct.length <= 62) return withPct;
-      }
-      const full = n > 0 ? `${name} zľavový kód ${month} – ${n} ${plural(n, 'ponuka', 'ponuky', 'ponúk')}` : `${name} zľavový kód a kupóny | ${month}`;
-      if (full.length <= 62) return full;
-      const mid = `${name} zľavový kód ${month}`;
-      return mid.length <= 62 ? mid : `${name} zľavový kód a kupóny`;
+    /**
+     * SERP title. "{obchod} zľavový kód" always opens the title (the phrase every SERP winner starts with); after it the strongest
+     * DOCUMENTED hook: Black Friday offer in season > number of codes > "až X %" > free shipping threshold > month. ≤ 62 characters.
+     */
+    serpTitle: (name: string, month: string, f: SerpFacts) => {
+      const fit = (x: string) => (x.length <= 62 ? x : null);
+      const base = `${name} zľavový kód`;
+      return (
+        (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
+        (f.codes >= 2 ? fit(`${base}: ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')} | ${month}`) : null) ??
+        (f.bestPct >= 10 ? fit(`${base} až ${f.bestPct} % | ${month}`) : null) ??
+        (f.shipEur ? fit(`${base} | doprava zadarmo od ${f.shipEur} €`) : null) ??
+        (f.n > 0 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
+        fit(`${base} a kupóny | ${month}`) ??
+        fit(`${base} ${month}`) ??
+        base
+      );
     },
-    serpDesc: (name: string, n: number, updated: string | null, domain: string | null = null) => {
-      const who = domain && !name.toLowerCase().includes(domain.toLowerCase()) ? `${name} (${domain})` : name; // domain spelling = real query ("jysk.sk", "drmax.sk")
-      const lead = n > 0 ? `${n} ${plural(n, 'aktuálny kupón', 'aktuálne kupóny', 'aktuálnych kupónov')} a akcií pre ${who}` : `Zľavové kódy a akcie pre ${who}`;
-      const full = `${lead}: zľavový kód, kupón, doprava zadarmo a výpredaj.${updated ? ` Aktualizované ${updated}.` : ''} Podmienky podľa obchodu.`;
-      return full.length <= 158 ? full : `${lead}: zľavový kód, kupón, doprava zadarmo.${updated ? ` Aktualizované ${updated}.` : ''}`.slice(0, 158);
+    /** SERP description: opens with the best live offer (concrete beats boilerplate), then count + domain; date only when fresh. */
+    serpDesc: (name: string, f: SerpFacts) => {
+      const who = f.domain && !name.toLowerCase().includes(f.domain.toLowerCase()) ? `${name} (${f.domain})` : name; // domain spelling = real query ("jysk.sk")
+      const date = f.updated ? ` Aktualizované ${f.updated}.` : '';
+      if (f.n === 0) return `Zľavové kódy a akcie pre ${who} sledujeme denne: kupóny, doprava zadarmo a výpredaj. Kým obchod vydá nový kód, pozrite podobné obchody so zľavou.`.slice(0, 158);
+      const top = f.topTitle ? `${f.topTitle.replace(/[.\s]+$/, '')}. ` : '';
+      const count = `${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')} pre ${who}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'zľavový kód', 'zľavové kódy', 'zľavových kódov')}` : ''}.`;
+      for (const x of [`${top}${count}${date}`, `${top}${count}`, `${count}${date} Podmienky podľa obchodu.`, count]) if (x.length <= 158) return x;
+      return count.slice(0, 158);
     },
     seoTitle: (name: string, month: string) => `${name} zľavový kód a kupóny | ${month}`,
     seoDesc: (name: string, n: number) =>
