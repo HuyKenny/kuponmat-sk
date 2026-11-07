@@ -1,0 +1,41 @@
+---
+/** Christmas hub: live offers whose own titles mention Christmas / Mikuláš / advent. Noindex until >= 3 such offers exist. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import CouponRow from '../../components/CouponRow.astro';
+import { popularStores, site } from '../../lib/server/site';
+import { partsInTz } from '../../lib/core/dates';
+
+const s = site();
+const p = partsInTz(s.now * 1000, 'Europe/Bratislava');
+const year = p.m === 12 && p.d > 26 ? p.y + 1 : p.y;
+const offers = await s.repo.offers(`(o.search_norm LIKE '%vianoc%' OR o.search_norm LIKE '%mikulas%' OR o.search_norm LIKE '%advent%') AND s.kind != 'casino'`, [], 60);
+const stores = await popularStores(s, 40, false);
+const faq = [
+  { q: 'Kde nájdem vianočné zľavy?', a: 'Na tejto stránke zhromažďujeme akcie, ktoré obchody sami označujú ako vianočné, mikulášske alebo adventné. Pri každej ponuke nájdete odkaz do obchodu.' },
+  { q: 'Kedy objednávať vianočné darčeky?', a: 'Čím skôr, tým lepšie. Doba doručenia sa pred sviatkami predlžuje, preto si pri objednávke skontrolujte poslednú objednávku s doručením pred Vianocami na webe obchodu.' },
+  { q: 'Dá sa zľavový kód kombinovať s vianočnou akciou?', a: 'Závisí od obchodu. Podmienky kombinovania nájdete pri ponuke alebo v košíku.' },
+  { q: 'Platia kódy aj na darčekové poukazy?', a: 'Často nie. Obchody zvyknú niektoré produkty zo zliav vylúčiť, preto si pozrite podmienky konkrétnej akcie.' },
+];
+---
+<Base title={`Vianočné zľavy ${year}: akcie e-shopov na darčeky`} description={`Vianočné zľavy ${year} na Slovensku.${offers.length ? ` ${offers.length} akcií e-shopov s vianočnou tematikou.` : ''} Prehľad kupónov a akcií slovenských e-shopov na darčeky.`} noindex={offers.length < 3} pageType="other">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[`Vianočné zľavy ${year}`, '']]} />
+    <div class="km-store-header"><div class="km-store-header-info"><h1>Vianočné zľavy {year}</h1><p class="km-store-intro">Akcie a kupóny slovenských e-shopov, ktoré obchody označujú ako vianočné, mikulášske alebo adventné. Platnosť a podmienky si overte pri objednávke.</p></div></div>
+    {offers.length > 0 && (
+      <section class="km-section">
+        <h2>Vianočné akcie</h2>
+        <div class="km-coupon-list">{offers.map((o) => <CouponRow offer={o} now={s.now} placement="xmas_hub" />)}</div>
+      </section>
+    )}
+    <p class="km-store-intro">Pozrite aj <a href="/black-friday/">Black Friday</a>, <a href="/cyber-monday/">Cyber Monday</a> a <a href="/doprava-zadarmo/">dopravu zadarmo</a>.</p>
+    {stores.length > 0 && (
+      <section class="km-section">
+        <h2>Obchody s darčekmi, ktorých zľavy sledujeme</h2>
+        <div class="km-cat-stores-list">{stores.map((st) => <a class="km-cat-store-chip" href={`/obchod/${st.slug}/`}>{`Zľavový kód ${st.name}`}</a>)}</div>
+      </section>
+    )}
+    <section class="km-store-faq"><h2>Časté otázky o vianočných zľavách</h2><Faq items={faq} /></section>
+  </div></main>
+</Base>

@@ -1,0 +1,50 @@
+---
+/** Cyber Monday hub: computed date, live offers whose own titles mention it, shops to watch. Noindex until >= 3 such offers exist. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import CouponRow from '../../components/CouponRow.astro';
+import { popularStores, site } from '../../lib/server/site';
+import { partsInTz } from '../../lib/core/dates';
+
+const s = site();
+const p = partsInTz(s.now * 1000, 'Europe/Bratislava');
+function bf(year: number): Date {
+  const nov1 = new Date(Date.UTC(year, 10, 1));
+  const firstThu = 1 + ((4 - nov1.getUTCDay() + 7) % 7);
+  return new Date(Date.UTC(year, 10, firstThu + 21 + 1));
+}
+let year = p.y;
+if (Date.UTC(p.y, p.m - 1, p.d) > bf(p.y).getTime() + 3 * 86_400_000) year++;
+const friday = bf(year);
+const monday = new Date(friday.getTime() + 3 * 86_400_000);
+const fmt = (d: Date) => `${d.getUTCDate()}. ${d.getUTCMonth() + 1}. ${d.getUTCFullYear()}`;
+const offers = await s.repo.offers(`(o.title LIKE '%cyber monday%' OR o.title LIKE '%cyber week%' OR o.title LIKE '%cyber days%') AND s.kind != 'casino'`, [], 40);
+const stores = await popularStores(s, 40, false);
+const faq = [
+  { q: `Kedy je Cyber Monday ${year}?`, a: `Cyber Monday ${year} pripadá na pondelok ${fmt(monday)}, teda na pondelok po Black Friday (${fmt(friday)}).` },
+  { q: 'Čo je Cyber Monday?', a: 'Je to online nákupný deň po víkende Black Friday. Zľavy zvyčajne ponúkajú e-shopy, najmä s elektronikou, ale pridávajú sa aj obchody z iných oblastí.' },
+  { q: 'Platí na Cyber Monday zľavový kód?', a: 'Závisí od obchodu. Niektoré kódy sa nedajú kombinovať s akciovými cenami, preto si podmienky pozrite v košíku pred dokončením objednávky.' },
+  { q: 'Ako nájsť aktuálne akcie?', a: 'Pozrite si zoznam akcií nižšie a stránku konkrétneho obchodu. Zobrazujeme len to, čo obchody alebo partnerské siete zverejnia, a platnosť si treba overiť pri objednávke.' },
+];
+---
+<Base title={`Cyber Monday ${year}: pondelok ${monday.getUTCDate()}. ${monday.getUTCMonth() + 1}. – zľavy e-shopov`} description={`Cyber Monday ${year} na Slovensku je v pondelok ${fmt(monday)}.${offers.length ? ` ${offers.length} akcií e-shopov na jednom mieste.` : ''} Prehľad zliav a kupónov slovenských e-shopov.`} noindex={offers.length < 3} pageType="bf">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[`Cyber Monday ${year}`, '']]} />
+    <div class="km-store-header"><div class="km-store-header-info"><h1>Cyber Monday {year}: zľavy e-shopov</h1><p class="km-store-intro">Cyber Monday {year} je v pondelok {fmt(monday)}, po víkende Black Friday ({fmt(friday)}). Nižšie nájdete akcie, ktoré obchody označujú ako Cyber Monday, a obchody, ktorých ponuku sledujeme.</p></div></div>
+    {offers.length > 0 && (
+      <section class="km-section">
+        <h2>Cyber Monday akcie</h2>
+        <div class="km-coupon-list">{offers.map((o) => <CouponRow offer={o} now={s.now} placement="cyber_hub" />)}</div>
+      </section>
+    )}
+    <p class="km-store-intro">Hľadáte aj ďalšie akcie? Pozrite <a href="/black-friday/">Black Friday</a>, <a href="/doprava-zadarmo/">dopravu zadarmo</a> alebo <a href="/najlepsie-zlavy/">najvyššie zľavy</a>.</p>
+    {stores.length > 0 && (
+      <section class="km-section">
+        <h2>Obchody, ktorých zľavy sledujeme</h2>
+        <div class="km-cat-stores-list">{stores.map((st) => <a class="km-cat-store-chip" href={`/obchod/${st.slug}/`}>{`Cyber Monday ${st.name}`}</a>)}</div>
+      </section>
+    )}
+    <section class="km-store-faq"><h2>Časté otázky o Cyber Monday</h2><Faq items={faq} /></section>
+  </div></main>
+</Base>

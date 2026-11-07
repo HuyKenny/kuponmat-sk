@@ -63,6 +63,10 @@ export async function pageEntries(s: Site): Promise<UrlEntry[]> {
   if ((ship?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/doprava-zadarmo/`, lastmod: t });
   const best = await s.db.first<{ n: number }>("SELECT COUNT(*) n FROM offers WHERE market = ? AND publish_status = 'published' AND discount_kind = 'percent' AND discount_value BETWEEN 1000 AND 9000", [s.market]);
   if ((best?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/najlepsie-zlavy/`, lastmod: t });
+  const cyber = await s.db.first<{ n: number }>("SELECT COUNT(*) n FROM offers o JOIN stores st ON st.id = o.store_id WHERE o.market = ? AND o.publish_status = 'published' AND st.kind != 'casino' AND (o.title LIKE '%cyber monday%' OR o.title LIKE '%cyber week%' OR o.title LIKE '%cyber days%')", [s.market]);
+  if ((cyber?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/cyber-monday/`, lastmod: t });
+  const xmas = await s.db.first<{ n: number }>("SELECT COUNT(*) n FROM offers o JOIN stores st ON st.id = o.store_id WHERE o.market = ? AND o.publish_status = 'published' AND st.kind != 'casino' AND (o.search_norm LIKE '%vianoc%' OR o.search_norm LIKE '%mikulas%' OR o.search_norm LIKE '%advent%')", [s.market]);
+  if ((xmas?.n ?? 0) >= 3) out.push({ loc: `${s.siteUrl}/vianocne-zlavy/`, lastmod: t });
   const pages = await s.db.all<{ slug: string; t: number }>("SELECT slug, updated_at AS t FROM pages WHERE market = ? AND status = 'published' AND noindex = 0", [s.market]);
   for (const p of pages) out.push({ loc: `${s.siteUrl}/${p.slug}/`, lastmod: p.t });
   return out;
