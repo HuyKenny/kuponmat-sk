@@ -4,7 +4,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '17 5 * * 1'   # weekly: new advisories show up even without commits
+    - cron: '17 2 * * 4'   # Thursday 03:17 CET, weekly: new advisories show up even without commits
 permissions:
   contents: read
 jobs:
