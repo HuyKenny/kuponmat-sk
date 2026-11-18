@@ -32,8 +32,10 @@ async function czTwins(s: Site): Promise<Map<string, string>> {
 export async function storeEntries(s: Site): Promise<UrlEntry[]> {
   const rows = await s.db.all<{ slug: string; t: number }>(
     `SELECT s.slug, MAX(s.updated_at, COALESCE((SELECT MAX(o.updated_at) FROM offers o WHERE o.store_id = s.id AND o.publish_status = 'published'), 0)) AS t
-     FROM stores s WHERE s.market = ? AND s.status = 'published' AND s.kind != 'casino' ORDER BY s.slug`,
-    [s.market],
+     FROM stores s WHERE s.market = ? AND s.status = 'published' AND s.kind != 'casino'
+       AND (LENGTH(COALESCE(s.description_html, '')) >= 1200 OR EXISTS (SELECT 1 FROM offers o WHERE o.store_id = s.id AND o.publish_status = 'published' AND (o.ends_at IS NULL OR o.ends_at > ?)))
+     ORDER BY s.slug`,
+    [s.market, s.now],
   );
   const tw = await czTwins(s);
   return rows.map((r) => ({ loc: `${s.siteUrl}/obchod/${r.slug}/`, lastmod: r.t, cz: tw.get(`/obchod/${r.slug}/`) }));

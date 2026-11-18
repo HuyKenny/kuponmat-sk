@@ -205,7 +205,10 @@ export const t = {
       if (f.n === 0) return `Zľavové kódy a akcie pre ${who} sledujeme denne: kupóny, doprava zadarmo a výpredaj. Kým obchod vydá nový kód, pozrite podobné obchody so zľavou.`.slice(0, 158);
       const top = f.topTitle ? `${f.topTitle.replace(/[.\s]+$/, '')}. ` : '';
       const count = `${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')} pre ${who}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'zľavový kód', 'zľavové kódy', 'zľavových kódov')}` : ''}.`;
-      for (const x of [`${top}${count}${date}`, `${top}${count}`, `${count}${date} Podmienky podľa obchodu.`, count]) if (x.length <= 158) return x;
+      // a snippet under ~100 chars wastes the SERP line: pad with a neutral tail (no claims) when there is room
+      const tails = [' Kupóny, akcie a doprava zadarmo na jednom mieste; platnosť a podmienky určuje obchod.', ' Platnosť a podmienky určuje obchod.'];
+      const pad = (x: string) => (x.length >= 100 ? x : tails.map((tl) => x + tl).find((y) => y.length <= 158 && y.length >= 100) ?? x);
+      for (const x of [`${top}${count}${date}`, `${top}${count}`, `${count}${date} Podmienky podľa obchodu.`, count]) if (x.length <= 158) return pad(x);
       return count.slice(0, 158);
     },
     seoTitle: (name: string, month: string) => `${name} zľavový kód a kupóny | ${month}`,

@@ -37,6 +37,12 @@ describe('store SERP description', () => {
     expect(t.store.serpDesc('X', { ...base, n: 1 })).toContain('1 aktuálna ponuka');
     expect(t.store.serpDesc('X', { ...base, n: 5, codes: 2 })).toContain('5 aktuálnych ponúk pre X, z toho 2 zľavové kódy');
   });
+  it('pads very short descriptions to at least 100 characters without claims', () => {
+    const d = t.store.serpDesc('Pilulka', { ...base, n: 3 });
+    expect(d.length).toBeGreaterThanOrEqual(100);
+    expect(d.length).toBeLessThanOrEqual(158);
+    expect(d.startsWith('3 aktuálne ponuky pre Pilulka.')).toBe(true);
+  });
   it('never exceeds 158 characters', () => {
     const d = t.store.serpDesc('Obchod', { ...base, n: 12, codes: 4, topTitle: 'A'.repeat(140), domain: 'obchod.sk', updated: '7. 11. 2026' });
     expect(d.length).toBeLessThanOrEqual(158);
