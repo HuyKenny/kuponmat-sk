@@ -163,10 +163,19 @@ class Freezer:
                 data, src = body, "live"
         if data is None and self.cf:
             acc, hdr = self.cf
-            st, _, body = fetch(f"https://api.cloudflare.com/client/v4/accounts/{acc}/r2/buckets/kuponmat-sk-media/objects/"
-                                + urllib.parse.quote(key, safe=""), headers=hdr)
+            # CF API allows 1 200 requests / 5 min per user: back off on 429 instead of dropping the image
+            # (first CI run 23. 11.: 660 flyer pages "media missing" although the objects were in R2)
+            for attempt in range(6):
+                st, _, body = fetch(f"https://api.cloudflare.com/client/v4/accounts/{acc}/r2/buckets/kuponmat-sk-media/objects/"
+                                    + urllib.parse.quote(key, safe=""), headers=hdr)
+                if st not in (429, 500, 502, 503, 504):
+                    break
+                time.sleep(min(60, 5 * 2 ** attempt))
             if st == 200 and body:
                 data, src = body, "r2"
+            elif st not in (404,):
+                with self.lock:
+                    self.media_src[f"r2 {st}"] = self.media_src.get(f"r2 {st}", 0) + 1
         if data is None:
             with self.lock:
                 self.media_src["missing"] += 1
