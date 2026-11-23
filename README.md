@@ -7,6 +7,17 @@ na něm nezávisí.
 **Stav (15. 10. 2026):** **ŽIVĚ na https://kuponmat.sk** (spuštěno se souhlasem Kennyho, `scripts/launch-production.sh`).
 Staging za Cloudflare Access: `https://kuponmat-sk-staging.huy-kenny.workers.dev`. Otevřené body: [docs/BLOCKERS.md](docs/BLOCKERS.md).
 
+**Od 23. 11. 2026 statický web (Cloudflare Free plan):** produkce `kuponmat-sk` je Worker **jen se statickými assety** (žádný skript,
+žádné D1/R2 při požadavku). `scripts/static/build.sh` exportuje produkční D1, lokálně pustí importy (`run-imports.ts`), změněné řádky
+pošle zpět do D1 (`d1-diff.py`, bez `import_errors`), SSR aplikaci spustí lokálně (`wrangler dev`, env `render`) a `freeze.py` ji
+uloží do `dist-static/` (stránky, `/api/index.json` pro hledání, `/api/offer/{id}.json` pro okno s kódem, `/go/` jako `_redirects`
+302 + HTML záložka, `/media/` z cache/živého webu/R2). Nasazení `wrangler deploy -c wrangler.static.jsonc`, kontrola `smoke.py`.
+Denně v GitHub Actions (`.github/workflows/static.yml`, 06:15 SEČ po letácích z Maliny); rychlá cesta pro opravy = ruční běh s `mode: quick`.
+Potřebuje GitHub secrets: `CLOUDFLARE_API_TOKEN` (`scripts/static/cf-token.py`) a síťové klíče (`scripts/static/set-secrets.sh`).
+D1 `kuponmat-sk-production` zůstává zdrojem dat (Malina do ní zapisuje letáky), web ji při požadavku nečte. Admin `/admin/` v produkci
+není — data se mění skripty v `scripts/`. Import Worker `kuponmat-sk-import` a jeho cron jsou smazané; `scripts/launch-production.sh`
+a SSR prostředí `production` ve `wrangler.jsonc` už nenasazovat (vrátilo by SSR s CPU nad limitem Free).
+
 ## Rychlý start
 ```bash
 pnpm install

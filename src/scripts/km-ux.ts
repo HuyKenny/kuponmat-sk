@@ -1,9 +1,14 @@
 /**
  * Kuponmat UX (port of kuponmat.cz km-ux.js + the parts the Couponis parent theme provided):
  * 1) store autocomplete  2) code modal + copy with fallbacks  3) live expiry  4) flyer viewer
- * 5) mobile header hide-on-scroll  6) measurement (reveal/copy → own endpoint; GA4 only with consent)
+ * 5) mobile header hide-on-scroll  6) measurement (GA4 only with consent)
  * No dependencies, no inline handlers (CSP script-src 'self').
+ *
+ * Static site (Cloudflare Free plan, 2026-11): pages are prerendered files, so search runs in the browser over
+ * /api/index.json, the code modal reads /api/offer/{id}.json, and ?strana=/?typ=/?kategoria= links map to
+ * path pages (/zlavove-kupony/typ/kod/strana/2/), see scripts/static/freeze.py.
  */
+import { compact, normalize } from '../lib/core/text';
 const SK = {
   found: (n: number) => `${n} ${n === 1 ? 'kupón' : n >= 2 && n <= 4 ? 'kupóny' : 'kupónov'}`,
   ended: (d: string) => `Skončilo ${d}`,
@@ -22,8 +27,7 @@ const SK = {
   dealTitle: (s: string) => `Zľava v obchode ${s}`,
   go: (s: string) => `Prejsť do obchodu ${s}`,
   all: (s: string) => `Všetky kupóny ${s}`,
-  thanks: 'Ďakujeme, hodnotenie sme zaznamenali.',
-  voteError: 'Hodnotenie sa nepodarilo uložiť.',
+  thanks: 'Ďakujeme za hodnotenie.',
   conditions: 'Podmienky',
   validity: 'Platnosť',
   minOrder: 'Minimálna objednávka',
@@ -31,14 +35,38 @@ const SK = {
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T & Element>(sel) as T | null;
 
-function beacon(path: string, body: Record<string, unknown>): void {
-  try {
-    const data = JSON.stringify(body);
-    if (navigator.sendBeacon) navigator.sendBeacon(path, new Blob([data], { type: 'application/json' }));
-    else void fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: data, keepalive: true });
-  } catch {
-    /* measurement must never break the page */
+/* SEARCH INDEX (static JSON, loaded once) ------------------------------------------ */
+interface IdxStore { n: string; s: string; l: string | null; c: number; d: string }
+interface IdxOffer { i: number; t: string; s: string; n: string }
+let idxPromise: Promise<{ stores: IdxStore[]; offers: IdxOffer[] }> | null = null;
+function loadIndex(): Promise<{ stores: IdxStore[]; offers: IdxOffer[] }> {
+  idxPromise ??= fetch('/api/index.json')
+    .then((r) => (r.ok ? r.json() : { stores: [], offers: [] }))
+    .catch(() => {
+      idxPromise = null;
+      return { stores: [], offers: [] };
+    });
+  return idxPromise;
+}
+
+/** Same ranking as src/lib/server/search.ts matchStores (prefix first, compact names like "drmax"). */
+function matchStores(stores: IdxStore[], q: string, limit = 8): IdxStore[] {
+  const nq = normalize(q);
+  const cq = compact(q);
+  if (nq.length < 2) return [];
+  const scored: Array<[number, IdxStore]> = [];
+  for (const s of stores) {
+    const n = normalize(s.n);
+    const c = compact(s.n);
+    const dom = s.d.toLowerCase();
+    let score = -1;
+    if (n === nq || c === cq) score = 100;
+    else if (n.startsWith(nq) || c.startsWith(cq)) score = 80;
+    else if (n.split(' ').some((w) => w.startsWith(nq))) score = 60;
+    else if (n.includes(nq) || c.includes(cq) || dom.includes(cq)) score = 40;
+    if (score >= 0) scored.push([score + Math.min(s.c, 15), s]);
   }
+  return scored.sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n, 'sk')).slice(0, limit).map((x) => x[1]);
 }
 
 function ga(name: string, params: Record<string, unknown>): void {
@@ -56,7 +84,6 @@ function initAutocomplete(): void {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let active = -1;
     let last = '';
-    let ctrl: AbortController | null = null;
     const close = () => {
       results.classList.remove('active');
       list.textContent = '';
@@ -105,14 +132,9 @@ function initAutocomplete(): void {
       if (q === last) return;
       timer = setTimeout(() => {
         last = q;
-        ctrl?.abort();
-        ctrl = new AbortController();
-        fetch(`/api/search/?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
-          .then((r) => (r.ok ? (r.json() as Promise<{ items?: Array<{ name: string; url: string; logo: string | null; count: number }> }>) : { items: [] }))
-          .then((d: { items?: Array<{ name: string; url: string; logo: string | null; count: number }> }) => {
-            if (input.value.trim() === q) render(d.items ?? []);
-          })
-          .catch(() => {});
+        void loadIndex().then((d) => {
+          if (input.value.trim() === q) render(matchStores(d.stores, q).map((x) => ({ name: x.n, url: `/obchod/${x.s}/`, logo: x.l, count: x.c })));
+        });
       }, 250);
     });
     input.addEventListener('keydown', (e) => {
@@ -186,7 +208,7 @@ async function openModal(id: number): Promise<void> {
   document.documentElement.classList.add('km-modal-open');
   m.querySelector<HTMLElement>('[data-km-close]')?.focus();
   try {
-    const r = await fetch(`/api/offer/${id}/`);
+    const r = await fetch(`/api/offer/${id}.json`);
     if (!r.ok) throw new Error(String(r.status));
     const o = (await r.json()) as OfferApi;
     if (modalOfferId !== id) return;
@@ -258,7 +280,6 @@ function initModal(): void {
     e.preventDefault();
     const id = Number(btn.dataset.kmOffer);
     const placement = btn.dataset.kmPlacement ?? '';
-    beacon('/api/e/', { e: 'reveal', o: id, p: placement });
     ga('coupon_reveal', { coupon_id: String(id), placement, merchant_slug: btn.closest<HTMLElement>('[data-km-store]')?.dataset.kmStore ?? '' });
     const tab = window.open(btn.href, '_blank');
     if (tab) {
@@ -301,7 +322,6 @@ function initModal(): void {
       copyBtn.classList.add('is-done');
       codeInput.classList.add('km-copied');
       if (hint) hint.textContent = SK.copiedHint;
-      beacon('/api/e/', { e: 'copy', o: modalOfferId });
       ga('code_copy', { coupon_id: String(modalOfferId) });
       setTimeout(() => {
         copyBtn.textContent = SK.copy;
@@ -311,17 +331,12 @@ function initModal(): void {
   };
   copyBtn?.addEventListener('click', doCopy);
   codeInput?.addEventListener('click', doCopy);
+  // "works / does not work" votes: GA4 event only (static site, no own endpoint)
   m.querySelectorAll<HTMLButtonElement>('[data-km-vote]').forEach((b) =>
-    b.addEventListener('click', async () => {
-      const status = m.querySelector<HTMLElement>('[data-km-m="status"]')!;
-      try {
-        const r = await fetch('/api/feedback/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ o: modalOfferId, v: Number(b.dataset.kmVote) }) });
-        if (!r.ok) throw new Error();
-        m.querySelectorAll('[data-km-vote]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        status.textContent = SK.thanks;
-      } catch {
-        status.textContent = SK.voteError;
-      }
+    b.addEventListener('click', () => {
+      ga('coupon_vote', { coupon_id: String(modalOfferId), vote: Number(b.dataset.kmVote) });
+      m.querySelectorAll('[data-km-vote]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      m.querySelector<HTMLElement>('[data-km-m="status"]')!.textContent = SK.thanks;
     }),
   );
   const fromHash = /^#o-(\d+)$/.exec(location.hash);
@@ -531,7 +546,114 @@ function initFilter(): void {
   );
 }
 
+/* QUERY LINKS → STATIC PATH PAGES ---------------------------------------------------- */
+/** Old ?kategoria=/?typ=/?strana= URLs (bookmarks, search engines) → the prerendered path page. Same order as freeze.py. */
+const QUERY_KEYS = ['kategoria', 'typ', 'strana'];
+function queryToPath(): boolean {
+  const sp = new URLSearchParams(location.search);
+  let tail = '';
+  for (const k of QUERY_KEYS) {
+    const v = sp.get(k);
+    if (v && /^[a-z0-9-]{1,40}$/i.test(v)) tail += `${k}/${v.toLowerCase()}/`;
+  }
+  if (!tail || !location.pathname.endsWith('/')) return false;
+  location.replace(location.pathname + tail + location.hash);
+  return true;
+}
+
+/* SEARCH PAGE (/hladat/?q=) ------------------------------------------------------------ */
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const plural = (n: number, one: string, few: string, many: string) => (n === 1 ? one : n >= 2 && n <= 4 ? few : many);
+
+function initSearchPage(): void {
+  const out = document.querySelector<HTMLElement>('[data-km-search-out]');
+  if (!out) return;
+  const q = (new URLSearchParams(location.search).get('q') ?? '').trim().slice(0, 80);
+  const nq = normalize(q);
+  if (nq.length < 2) return;
+  const input = document.querySelector<HTMLInputElement>('#km-q-search');
+  if (input) input.value = q;
+  const title = `Výsledky hľadania „${q}“`;
+  const h1 = document.querySelector('h1.km-page-title');
+  if (h1) h1.textContent = title;
+  document.title = document.title.replace(/^[^|–-]*/, `${title} `);
+  out.textContent = '';
+  out.appendChild(el('p', 'km-search-msg', '…'));
+  void loadIndex().then(({ stores, offers }) => {
+    const st = matchStores(stores, q, 24);
+    if (st.length === 1 && normalize(st[0]!.n) === nq) {
+      location.replace(`/obchod/${st[0]!.s}/`);
+      return;
+    }
+    const words = nq.split(' ').filter((w) => w.length >= 2).slice(0, 4);
+    const of = words.length ? offers.filter((o) => {
+      const hay = normalize(`${o.t} ${o.n}`);
+      return words.every((w) => hay.includes(w));
+    }).slice(0, 30) : [];
+    out.textContent = '';
+    if (!st.length && !of.length) {
+      const box = el('div', 'km-search-msg');
+      box.appendChild(el('p', undefined, `Pre „${q}“ sme nenašli žiadny obchod ani kupón.`));
+      box.appendChild(el('p', undefined, 'Skúste kratší výraz alebo názov obchodu bez koncovky (.sk).'));
+      out.appendChild(box);
+      return;
+    }
+    const wrap = el('div', 'km-search-results');
+    if (st.length) {
+      const sec = el('section', 'km-section');
+      const head = el('div', 'km-section-header');
+      head.appendChild(el('h2', undefined, 'Obchody'));
+      sec.appendChild(head);
+      const grid = el('div', 'km-store-grid');
+      for (const x of st) {
+        const a = el('a', 'km-store-card');
+        a.href = `/obchod/${x.s}/`;
+        if (x.l) {
+          const img = el('img', 'km-logo');
+          img.src = x.l;
+          img.alt = `${x.n} logo`;
+          img.loading = 'lazy';
+          img.style.setProperty('--k', '1.5');
+          a.appendChild(img);
+        } else a.appendChild(el('span', 'km-store-initial', x.n.trim().charAt(0).toUpperCase()));
+        const d = el('div');
+        d.appendChild(el('div', 'store-name', x.n));
+        d.appendChild(el('div', 'store-count', x.c > 0 ? `${x.c} ${plural(x.c, 'kupón', 'kupóny', 'kupónov')}` : 'Sledujeme ponuky'));
+        a.appendChild(d);
+        grid.appendChild(a);
+      }
+      sec.appendChild(grid);
+      wrap.appendChild(sec);
+    }
+    if (of.length) {
+      const sec = el('section', 'km-section');
+      const head = el('div', 'km-section-header');
+      head.appendChild(el('h2', undefined, 'Kupóny a akcie'));
+      sec.appendChild(head);
+      const ul = el('ul', 'km-search-offers');
+      for (const o of of) {
+        const li = el('li');
+        const a = el('a', undefined, o.t);
+        a.href = `/obchod/${o.s}/#o-${o.i}`;
+        li.appendChild(a);
+        li.appendChild(el('small', undefined, ` — ${o.n}`));
+        ul.appendChild(li);
+      }
+      sec.appendChild(ul);
+      wrap.appendChild(sec);
+    }
+    out.appendChild(wrap);
+  });
+}
+
 function init(): void {
+  if (queryToPath()) return;
+  initSearchPage();
   initFilter();
   initAutocomplete();
   initModal();

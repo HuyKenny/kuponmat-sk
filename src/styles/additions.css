@@ -77,3 +77,9 @@ button.coupon-action-button { -webkit-appearance: none; appearance: none; }
 /* flyer detail: previous / next flyer of the same chain (16. 10. 2026) */
 .km-letak-susedne { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin: 28px 0 8px; font-weight: 600; }
 .km-letak-susedne a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* static search page: offer matches (km-ux.ts initSearchPage) */
+.km-search-offers { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.km-search-offers li { padding: .75rem 1rem; border: 1px solid rgba(0, 0, 0, .08); border-radius: 10px; background: #fff; }
+.km-search-offers a { font-weight: 600; }
+.km-search-offers small { opacity: .7; }

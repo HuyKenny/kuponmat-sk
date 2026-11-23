@@ -6,6 +6,8 @@
 # Secrets are never printed. Rollback: docs/DEPLOYMENT.md (DNS backup in ~/ai/backups/kuponmat-sk/).
 set -euo pipefail
 [ "${KSK_PRODUCTION_APPROVED:-}" = "yes" ] || { echo "Set KSK_PRODUCTION_APPROVED=yes (Kenny's explicit approval) to launch."; exit 1; }
+# 23. 11. 2026: production is a static site (scripts/static/build.sh, Cloudflare Free plan); this SSR launch is retired.
+[ "${KSK_SSR_LAUNCH_ANYWAY:-}" = "yes" ] || { echo "Retired: production is static since 23. 11. 2026 — use scripts/static/build.sh."; exit 1; }
 cd "$(dirname "$0")/.."
 export PATH=/home/kenny/.nvm/versions/node/v22.23.1/bin:$PATH
 CRED=/home/kenny/ai/credentials

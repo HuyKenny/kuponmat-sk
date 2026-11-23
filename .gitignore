@@ -15,3 +15,8 @@ test-results/
 backups/
 reports/*.local.json
 worker-configuration.d.ts
+dist-static/
+dist-static.meta.json
+.static-work/
+.media-cache/
+__pycache__/

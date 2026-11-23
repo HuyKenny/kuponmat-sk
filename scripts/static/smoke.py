@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Smoke test of the deployed static kuponmat.sk (after scripts/static/build.sh deploys dist-static/).
+
+    smoke.py https://kuponmat.sk [--out dist-static]
+
+Checks home, robots, sitemaps, search index, a store page, a code-modal JSON, /go/ exits (real 302 to a non-site host),
+the 404 page and an old ?strana= URL. Exits 1 on any failure.
+"""
+import json
+import random
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+base = sys.argv[1].rstrip("/")
+out = Path(sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "dist-static")
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+op = urllib.request.build_opener(NoRedirect)
+
+
+def get(path):
+    req = urllib.request.Request(base + path, headers={"User-Agent": "kuponmat-sk-smoke/1.0"})
+    try:
+        with op.open(req, timeout=30) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read() if e.fp else b""
+
+
+fails = []
+
+
+def check(path, want, test=None, label=""):
+    st, h, body = get(path)
+    ok = st == want and (test is None or test(st, h, body))
+    print(f"{'ok ' if ok else 'BAD'} {st} {path} {label}")
+    if not ok:
+        fails.append(path)
+    return st, h, body
+
+
+check("/", 200, lambda s, h, b: b"km-" in b and b"kuponmat" in b.lower())
+check("/robots.txt", 200, lambda s, h, b: b"Sitemap:" in b)
+check("/sitemap.xml", 200, lambda s, h, b: b"<loc>" in b)
+check("/hladat/?q=alza", 200, lambda s, h, b: b"data-km-search-out" in b)
+check("/api/index.json", 200, lambda s, h, b: len(json.loads(b)["stores"]) > 50)
+stores = sorted(p.parent.name for p in out.glob("obchod/*/index.html"))
+for s in random.sample(stores, min(3, len(stores))):
+    check(f"/obchod/{s}/", 200, lambda st, h, b: b"<h1" in b)
+offers = sorted(out.glob("api/offer/*.json"))
+for o in random.sample(offers, min(2, len(offers))):
+    check(f"/api/offer/{o.stem}.json", 200, lambda st, h, b: "id" in json.loads(b))
+redir = (out / "_redirects").read_text().splitlines() if (out / "_redirects").exists() else []
+go = [l.split() for l in redir if l.startswith("/go/")]
+for p, tgt, _ in random.sample(go, min(4, len(go))):
+    check(p, 302, lambda s, h, b, t=tgt: h.get("Location", "") == t and "kuponmat.sk" not in t.split("/")[2], "-> affiliate")
+gopages = [str(p.parent.relative_to(out)) for p in out.glob("go/**/index.html")]
+for p in random.sample(gopages, min(2, len(gopages))):
+    check(f"/{p}/", 302 if any(l[0] == f"/{p}/" for l in go) else 200)
+check("/zz-neexistuje-smoke/", 404)
+check("/obchody/?strana=2", 200)
+print(f"{len(fails)} failures")
+sys.exit(1 if fails else 0)

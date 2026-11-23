@@ -1,5 +1,6 @@
 ---
-/** Search (port of page-tpl_search.php): stores + offers, diacritics-insensitive; always noindex; rate limited. */
+/** Search (port of page-tpl_search.php): stores + offers, diacritics-insensitive; always noindex.
+ *  Static site: this page is prerendered without ?q and km-ux.ts fills [data-km-search-out] from /api/index.json. */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CouponRow from '../../components/CouponRow.astro';
@@ -33,6 +34,7 @@ if (nq.length >= 2) {
     <Breadcrumbs site={s.siteUrl} items={[[t.search.title(''), '']]} />
     <h1 class="km-page-title">{t.search.title(q)}</h1>
     <SearchForm id="km-q-search" value={q} placeholder={t.search.heroPlaceholder} />
+    <div data-km-search-out>
     {failed ? <p class="km-search-msg" role="alert">{t.search.error}</p> : nq.length < 2 ? <p class="km-search-msg">{t.search.tooShort}</p> : stores.length + offers.length === 0 ? (
       <div class="km-search-msg"><p>{t.search.empty(q)}</p><p>{t.search.emptyHint}</p></div>
     ) : (
@@ -41,5 +43,6 @@ if (nq.length >= 2) {
         {offers.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.search.offers}</h2></div><div class="km-coupon-list">{offers.map((o) => <CouponRow offer={o} now={s.now} placement="search" />)}</div></section>}
       </div>
     )}
+    </div>
   </div></main>
 </Base>

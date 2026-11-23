@@ -21,10 +21,11 @@
       "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-staging", "database_id": "701a77f3-16ca-47dc-ba48-13738d062a7e", "migrations_dir": "../../migrations" }],
       "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" }
     },
+    // Deleted 23. 11. 2026 (Cloudflare Free plan: no CF crons, 10 ms CPU): imports run once a day in GitHub Actions
+    // (scripts/static/run-imports.ts in .github/workflows/static.yml). Do not deploy this environment again.
     "production": {
       "name": "kuponmat-sk-import",
       "workers_dev": false,
-      "triggers": { "crons": ["*/30 2-7 * * *"] },
       "d1_databases": [{ "binding": "DB", "database_name": "kuponmat-sk-production", "database_id": "a20dcd4f-f535-4a90-85cb-0b3b00793e4b", "migrations_dir": "../../migrations" }],
       "vars": { "MARKET": "sk", "AFFILIATEPORT_PARTNER_ID": "5453" }
     }
