@@ -36,10 +36,16 @@ def get(path):
 
 
 fails = []
+waf = []
 
 
 def check(path, want, test=None, label=""):
     st, h, body = get(path)
+    if st == 403 and (h.get("cf-mitigated") or "").lower() == "challenge":
+        # the zone WAF challenges datacenter IPs (GitHub runners); the deploy itself succeeded -> not a site failure
+        print(f"WAF {st} {full} (challenge from this IP, not checked)")
+        waf.append(full)
+        return
     ok = st == want and (test is None or test(st, h, body))
     print(f"{'ok ' if ok else 'BAD'} {st} {path} {label}")
     if not ok:
@@ -67,5 +73,5 @@ for p in random.sample(gopages, min(2, len(gopages))):
     check(f"/{p}/", 302 if any(l[0] == f"/{p}/" for l in go) else 200)
 check("/zz-neexistuje-smoke/", 404)
 check("/obchody/?strana=2", 200)
-print(f"{len(fails)} failures")
+print(f"{len(fails)} failures" + (f", {len(waf)} not checked (WAF challenge from this IP)" if waf else ""))
 sys.exit(1 if fails else 0)
