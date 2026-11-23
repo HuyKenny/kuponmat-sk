@@ -43,8 +43,8 @@ def check(path, want, test=None, label=""):
     st, h, body = get(path)
     if st == 403 and (h.get("cf-mitigated") or "").lower() == "challenge":
         # the zone WAF challenges datacenter IPs (GitHub runners); the deploy itself succeeded -> not a site failure
-        print(f"WAF {st} {full} (challenge from this IP, not checked)")
-        waf.append(full)
+        print(f"WAF {st} {path} (challenge from this IP, not checked)")
+        waf.append(path)
         return
     ok = st == want and (test is None or test(st, h, body))
     print(f"{'ok ' if ok else 'BAD'} {st} {path} {label}")
