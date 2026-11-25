@@ -96,3 +96,6 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 - Přidány 4F Store, H&M; Lepšia TV vynechána (doména neodpovídá).
 - Nové huby `/cyber-monday/` a `/vianocne-zlavy/`: noindex a mimo sitemapu, dokud nejsou ≥ 3 nabídky, které samy zmiňují téma (`sitemap.ts` pageEntries).
 - 123 obchodů dostalo text (83 z webů obchodů, 40 z obecné znalosti bez čísel); 19 malých obchodů čeká na podklady.
+
+## Ukončené affiliate programy (25. 11. 2026)
+`scripts/unlink-ended-affiliate.ts --target production [--apply]` — publikovaný obchod bez schválené kampaně (ukončeno, zamítnuto, nepřipojeno, čeká, Affial „unknown“) vede na vlastní URL obchodu (`non_affiliate_intentional`, pole zamčená proti importu); výjimka Vimax/BreastExtra/Kloubus. Protějšek `relink-affiliate.ts` vrátí affiliate odkaz po schválení. Pouštět po každém importu / měsíčně. Nové schválené .sk kampaně publikuje `publish-stores.ts --include-adult` (pozor: nezná SK v seznamu zemí s čárkou — Dognet „AT, CZ, SK“ se publikuje ručně).
