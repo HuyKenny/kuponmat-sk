@@ -99,3 +99,5 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 
 ## Ukončené affiliate programy (25. 11. 2026)
 `scripts/unlink-ended-affiliate.ts --target production [--apply]` — publikovaný obchod bez schválené kampaně (ukončeno, zamítnuto, nepřipojeno, čeká, Affial „unknown“) vede na vlastní URL obchodu (`non_affiliate_intentional`, pole zamčená proti importu); výjimka Vimax/BreastExtra/Kloubus. Protějšek `relink-affiliate.ts` vrátí affiliate odkaz po schválení. Pouštět po každém importu / měsíčně. Nové schválené .sk kampaně publikuje `publish-stores.ts --include-adult` (pozor: nezná SK v seznamu zemí s čárkou — Dognet „AT, CZ, SK“ se publikuje ručně).
+
+**Pozor (od 23. 11. 2026): web je statický.** Worker nečte D1, takže ruční zápisy do DB (publikace obchodů, `unlink-ended-affiliate`, `relink-affiliate`, texty) se projeví až po buildu `Static site` (denně 05:15 UTC). Po zásahu pustit: `gh workflow run static.yml --repo HuyKenny/kuponmat-sk -f mode=quick` (~4 min). Zápisy do D1 samy o sobě ještě stránky nemění.
