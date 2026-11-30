@@ -194,6 +194,21 @@ function closeModal(): void {
   (lastFocus as HTMLElement | null)?.focus?.();
 }
 
+const VOTE_KEY = 'km_votes';
+function readVote(id: number): number | null {
+  try {
+    const v = (JSON.parse(localStorage.getItem(VOTE_KEY) ?? '{}') as Record<string, number>)[String(id)];
+    return typeof v === 'number' ? v : null;
+  } catch { return null; }
+}
+function saveVote(id: number, v: number): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(VOTE_KEY) ?? '{}') as Record<string, number>;
+    all[String(id)] = v;
+    localStorage.setItem(VOTE_KEY, JSON.stringify(all));
+  } catch { /* private mode: the vote is still sent to GA4 */ }
+}
+
 async function openModal(id: number): Promise<void> {
   const { m, backdrop } = modalEls();
   if (!m) return;
@@ -206,7 +221,8 @@ async function openModal(id: number): Promise<void> {
   set('nocode')!.hidden = true;
   set('meta')!.textContent = '';
   set('logo')!.textContent = '';
-  m.querySelectorAll<HTMLButtonElement>('[data-km-vote]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  const prevVote = readVote(id);
+  m.querySelectorAll<HTMLButtonElement>('[data-km-vote]').forEach((b) => b.setAttribute('aria-pressed', String(prevVote !== null && Number(b.dataset.kmVote) === prevVote)));
   m.hidden = false;
   if (backdrop) backdrop.hidden = false;
   document.documentElement.classList.add('km-modal-open');
@@ -338,7 +354,8 @@ function initModal(): void {
   // "works / does not work" votes: GA4 event only (static site, no own endpoint)
   m.querySelectorAll<HTMLButtonElement>('[data-km-vote]').forEach((b) =>
     b.addEventListener('click', () => {
-      ga('coupon_vote', { coupon_id: String(modalOfferId), vote: Number(b.dataset.kmVote) });
+      ga('coupon_vote', { coupon_id: String(modalOfferId), vote: Number(b.dataset.kmVote), vote_label: ({ '1': 'worked', '2': 'used', '-1': 'failed' } as Record<string, string>)[b.dataset.kmVote ?? ''] ?? '' });
+      if (modalOfferId) saveVote(modalOfferId, Number(b.dataset.kmVote));
       m.querySelectorAll('[data-km-vote]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       m.querySelector<HTMLElement>('[data-km-m="status"]')!.textContent = SK.thanks;
     }),
