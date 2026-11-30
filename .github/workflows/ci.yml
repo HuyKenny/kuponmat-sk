@@ -23,3 +23,8 @@ jobs:
       - run: pnpm test
       - run: pnpm verify:secrets
       - run: pnpm audit --prod
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/verify-secrets-tree.sh
