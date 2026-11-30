@@ -28,6 +28,10 @@ describe('store SERP title', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, shipEur: 39 })).toBe('Hebe zľavový kód | doprava zadarmo od 39 €');
     expect(t.store.serpTitle('Hebe', m, base)).toBe('Hebe zľavový kód a kupóny | november 2026');
   });
+  it('Christmas hook after Black Friday', () => {
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, xmas: true, bestPct: 20 })).toBe('Hebe zľavový kód: vianočné zľavy až 20 % | 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, xmas: true })).toBe('Hebe zľavový kód: vianočné zľavy 2026');
+  });
   it('ignores values too small to be a hook', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestPct: 3, bestFixed: 1 })).toBe('Hebe zľavový kód ' + m + ' – 1 ponuka');
   });

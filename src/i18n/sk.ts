@@ -5,7 +5,7 @@
 import { plural } from '../lib/core/text';
 
 /** Facts behind a store's SERP snippet — every value comes from live offers or the store record. */
-export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
+export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; xmas?: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
 
 export const t = {
   lang: 'sk',
@@ -191,6 +191,8 @@ export const t = {
       const pct = f.bestPct >= 5 ? f.bestPct : 0;
       const eur = f.bestFixed && f.bestFixed >= 5 ? f.bestFixed : 0;
       return (
+        (f.xmas && !f.bf && pct ? fit(`${base}: vianočné zľavy až ${pct} % | ${f.year}`) : null) ??
+        (f.xmas && !f.bf ? fit(`${base}: vianočné zľavy ${f.year}`) : null) ??
         (f.bf && pct ? fit(`${base}: Black Friday až ${pct} % | ${f.year}`) : null) ??
         (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
         (eur && pct ? fit(`${base}: ${eur} € / ${pct} % zľava | ${month}`) : null) ??

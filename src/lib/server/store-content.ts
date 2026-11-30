@@ -41,10 +41,14 @@ export function storeFaq(store: StoreView, offers: OfferView[], now: number = Ma
   const has = (rx: RegExp) => out.some((x) => rx.test(x.q));
   const name = store.name;
   const extra: Array<{ q: string; a: string }> = [];
-  const bf = offers.find((o) => /black\s*(friday|weeks?|week|days)|cyber\s*monday/i.test(o.title));
+  const d0 = new Date(now * 1000);
+  const bfSeason = d0.getUTCMonth() === 10 || (d0.getUTCMonth() === 11 && d0.getUTCDate() <= 1);
+  const bf = !bfSeason ? undefined : offers.find((o) => /black\s*(friday|weeks?|week|days)|cyber\s*monday/i.test(o.title));
   if (bf && !has(/black/i)) {
     extra.push({ q: `Má ${name} zľavy na Black Friday?`, a: `Áno, v ponuke máme: ${cleanTitle(bf.title)}${bf.ends_at ? ` (do ${dm(bf.ends_at)})` : ''}. Podmienky a výnimky určuje obchod, pred nákupom ich skontrolujte v košíku.` });
   }
+  const xm = bf ? undefined : offers.find((o) => /vianoc|vianočn|darček|darčeky|mikuláš|advent/i.test(o.title));
+  if (xm && !has(/vianoc|vianočn/i)) extra.push({ q: `Má ${name} vianočné zľavy?`, a: `V ponuke máme: ${cleanTitle(xm.title)}${xm.ends_at ? ` (do ${dm(xm.ends_at)})` : ''}. Podmienky a termíny doručenia pred Vianocami určuje obchod, skontrolujte ich v košíku.` });
   const ship = offers.filter((o) => o.discount_kind === 'free_shipping' && o.min_order_minor && o.currency === 'EUR').map((o) => o.min_order_minor!).concat(store.free_shipping_from_minor ? [store.free_shipping_from_minor] : []).sort((a, b) => a - b)[0];
   if (ship && !has(/doprav/i)) extra.push({ q: `Má ${name} dopravu zadarmo?`, a: `Áno, ${name} ponúka dopravu zadarmo pri nákupe od ${formatEur(ship)}. Aktuálne podmienky dopravy uvádza obchod.` });
   const pct = Math.max(0, ...offers.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => o.discount_value!));
