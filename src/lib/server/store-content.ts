@@ -1,7 +1,9 @@
 /** Generated (truthful) store texts: intro, FAQ, overview table — only from published data. */
 import { t } from '../../i18n/sk';
 import { plural } from '../core/text';
-import { formatPercent } from '../core/money';
+import { formatEur, formatPercent } from '../core/money';
+import { dm } from '../core/dates';
+import { cleanTitle } from '../core/offer-view';
 import type { OfferView, StoreView } from './repo';
 
 export function storeIntro(store: StoreView, offers: OfferView[]): string {
@@ -19,16 +21,41 @@ export function storeIntro(store: StoreView, offers: OfferView[]): string {
   return s;
 }
 
-export function storeFaq(store: StoreView, offers: OfferView[]): Array<{ q: string; a: string }> {
+/**
+ * FAQ = (editor/batch FAQ or the 3 generic questions) + questions people really type for a store ("dokedy je black friday v X", "X doprava zadarmo",
+ * "X najvyššia zľava"), answered ONLY from the live offers. A question without data behind it is not asked.
+ */
+export function storeFaq(store: StoreView, offers: OfferView[], now: number = Math.floor(Date.now() / 1000)): Array<{ q: string; a: string }> {
+  let base: Array<{ q: string; a: string }> | null = null;
   if (store.faq_json) {
     try {
       const v = JSON.parse(store.faq_json) as Array<{ q?: string; a?: string }>;
       const items = v.filter((x) => x.q && x.a).map((x) => ({ q: String(x.q), a: String(x.a) }));
-      if (items.length) return items;
+      if (items.length) base = items;
     } catch {
       /* fall back to generated */
     }
   }
-  if (store.kind === 'casino') return [];
-  return t.storeFaq(store.name, offers.length, offers.some((o) => o.has_code));
+  if (store.kind === 'casino') return base ?? [];
+  const out = base ?? t.storeFaq(store.name, offers.length, offers.some((o) => o.has_code));
+  const has = (rx: RegExp) => out.some((x) => rx.test(x.q));
+  const name = store.name;
+  const extra: Array<{ q: string; a: string }> = [];
+  const bf = offers.find((o) => /black\s*(friday|weeks?|week|days)|cyber\s*monday/i.test(o.title));
+  if (bf && !has(/black/i)) {
+    extra.push({ q: `Má ${name} zľavy na Black Friday?`, a: `Áno, v ponuke máme: ${cleanTitle(bf.title)}${bf.ends_at ? ` (do ${dm(bf.ends_at)})` : ''}. Podmienky a výnimky určuje obchod, pred nákupom ich skontrolujte v košíku.` });
+  }
+  const ship = offers.filter((o) => o.discount_kind === 'free_shipping' && o.min_order_minor && o.currency === 'EUR').map((o) => o.min_order_minor!).concat(store.free_shipping_from_minor ? [store.free_shipping_from_minor] : []).sort((a, b) => a - b)[0];
+  if (ship && !has(/doprav/i)) extra.push({ q: `Má ${name} dopravu zadarmo?`, a: `Áno, ${name} ponúka dopravu zadarmo pri nákupe od ${formatEur(ship)}. Aktuálne podmienky dopravy uvádza obchod.` });
+  const pct = Math.max(0, ...offers.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => o.discount_value!));
+  if (pct >= 500 && !has(/najvy|naj[vč]a|aká je/i)) {
+    const top = offers.find((o) => o.discount_kind === 'percent' && o.discount_value === pct)!;
+    extra.push({ q: `Aká je najvyššia zľava ${name}?`, a: `Z aktuálnych ponúk je najvyššia zľava až ${formatPercent(pct)}: ${cleanTitle(top.title)}. Skutočnú výšku zľavy a výnimky určuje obchod.` });
+  }
+  const ends = offers.filter((o) => o.ends_at && o.ends_at > now).sort((a, b) => a.ends_at! - b.ends_at!);
+  if (ends.length && !has(/dokedy|dokiaľ|platnos|platí/i)) {
+    const first = ends[0]!;
+    extra.push({ q: `Dokedy platia zľavy ${name}?`, a: `Najskôr končí ponuka „${cleanTitle(first.title)}“ ${dm(first.ends_at!)}${ends.length > 1 ? `, najneskôr ${dm(ends[ends.length - 1]!.ends_at!)}` : ''}. Pri ponukách bez dátumu platnosť určuje obchod.` });
+  }
+  return [...out, ...extra];
 }

@@ -40,7 +40,7 @@ const name = store?.name ?? '';
 const casino = store?.kind === 'casino';
 const groups = data ? groupOffers(data.active) : null;
 const labels = t.store.groups(name);
-const faq = store && data ? storeFaq(store, data.active) : [];
+const faq = store && data ? storeFaq(store, data.active, s.now) : [];
 // SERP title/description are generated from live data (brand + "zľavový kód" + month + count) — the editorial seo_title/seo_description
 // rarely contain the money query. They are used only for casino stores, where the generated wording does not fit.
 const bestPct = data ? Math.max(0, ...data.active.filter((o) => o.discount_kind === 'percent' && o.discount_value).map((o) => Math.round(Number(o.discount_value) / 100))) : 0;

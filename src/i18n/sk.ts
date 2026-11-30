@@ -189,7 +189,7 @@ export const t = {
       const fit = (x: string) => (x.length <= 62 ? x : null);
       const base = `${name} zľavový kód`;
       const pct = f.bestPct >= 5 ? f.bestPct : 0;
-      const eur = f.bestFixed && f.bestFixed >= 3 ? f.bestFixed : 0;
+      const eur = f.bestFixed && f.bestFixed >= 5 ? f.bestFixed : 0;
       return (
         (f.bf && pct ? fit(`${base}: Black Friday až ${pct} % | ${f.year}`) : null) ??
         (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
