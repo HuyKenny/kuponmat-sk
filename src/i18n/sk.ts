@@ -5,7 +5,7 @@
 import { plural } from '../lib/core/text';
 
 /** Facts behind a store's SERP snippet — every value comes from live offers or the store record. */
-export interface SerpFacts { n: number; codes: number; bestPct: number; shipEur: number | null; bf: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
+export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
 
 export const t = {
   lang: 'sk',
@@ -181,16 +181,22 @@ export const t = {
     upcoming: (name: string) => `Pripravované ponuky ${name}`,
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
     /**
-     * SERP title. "{obchod} zľavový kód" always opens the title (the phrase every SERP winner starts with); after it the strongest
-     * DOCUMENTED hook: Black Friday offer in season > number of codes > "až X %" > free shipping threshold > month. ≤ 62 characters.
+     * SERP title. "{obchod} zľavový kód" always opens the title (the phrase every SERP winner starts with). The hook that follows is the
+     * strongest DOCUMENTED VALUE (what the winners put in their titles: "15 € / 30 % zľava"): € + % > % > € > Black Friday in season >
+     * number of codes > free shipping threshold > number of offers > month. Values come from live offers only. ≤ 62 characters.
      */
     serpTitle: (name: string, month: string, f: SerpFacts) => {
       const fit = (x: string) => (x.length <= 62 ? x : null);
       const base = `${name} zľavový kód`;
+      const pct = f.bestPct >= 5 ? f.bestPct : 0;
+      const eur = f.bestFixed && f.bestFixed >= 3 ? f.bestFixed : 0;
       return (
+        (f.bf && pct ? fit(`${base}: Black Friday až ${pct} % | ${f.year}`) : null) ??
         (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
+        (eur && pct ? fit(`${base}: ${eur} € / ${pct} % zľava | ${month}`) : null) ??
+        (pct ? fit(`${base}: až ${pct} % zľava | ${month}`) : null) ??
+        (eur ? fit(`${base}: ${eur} € zľava | ${month}`) : null) ??
         (f.codes >= 2 ? fit(`${base}: ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')} | ${month}`) : null) ??
-        (f.bestPct >= 10 ? fit(`${base} až ${f.bestPct} % | ${month}`) : null) ??
         (f.shipEur ? fit(`${base} | doprava zadarmo od ${f.shipEur} €`) : null) ??
         (f.n > 0 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
         fit(`${base} a kupóny | ${month}`) ??
