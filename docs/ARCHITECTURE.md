@@ -1,7 +1,7 @@
 # Architektura
 
 ```
-            ┌──────────── Cloudflare (účet huy.kenny, Workers Paid) ─────────────┐
+            ┌──────────── Cloudflare (účet Cloudflare, Workers) ─────────────┐
  návštěvník │  kuponmat-sk(-staging)  Web Worker (Astro SSR + static assets)     │
  ─────────► │   middleware: host allow-list · Access JWT (admin / celý staging) │
             │               · redirecty · edge cache (Cache API) · hlavičky      │

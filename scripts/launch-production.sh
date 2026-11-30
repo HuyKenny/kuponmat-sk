@@ -53,7 +53,7 @@ if not app:
         'name': 'kuponmat.sk admin', 'type': 'self_hosted', 'domain': 'kuponmat.sk/admin',
         'self_hosted_domains': ['kuponmat.sk/admin', 'kuponmat.sk/api/admin'], 'session_duration': '24h', 'app_launcher_visible': False,
         'policies': [
-            {'name': 'Kenny', 'decision': 'allow', 'include': [{'email': {'email': 'h@huy.cz'}}, {'email': {'email': 'h@huy.cz'}}], 'precedence': 1},
+            {'name': 'Kenny', 'decision': 'allow', 'include': [{'email': {'email': 'h@huy.cz'}}], 'precedence': 1},
             {'name': 'Automated checks (service token)', 'decision': 'non_identity', 'include': [{'service_token': {'token_id': env['ACCESS_SERVICE_TOKEN_ID_STAGING']}}], 'precedence': 2},
         ]})['result']
     print('Access app created')
