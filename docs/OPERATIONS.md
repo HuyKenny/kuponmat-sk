@@ -105,3 +105,12 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 **Audit ukončených programů (30. 11. 2026):** `scripts/audit-ended-affiliate.ts --target production [--apply] [--report …]` porovná approved kampaně, které síť >2 dny nevrací, s živým výpisem sítě (Dognet kanál SK, CJ joined, AffiliatePort, eHUB; jen čtení). Nevedená → `rejected` + zámek `approval_status`; poté `unlink-ended-affiliate.ts --apply` přepne odkazy na e-shop. Pořadí po novém partnerovi: `static.yml -f mode=full` (import) → `relink-affiliate.ts --apply` → `quick` build. Pozor: když import nevygeneruje Dognet tracking (429), kampaň zůstane bez `tracking_url` → doplnit přes `campaigns/links/generate` (url_type 3).
 
 **Řazení nabídek (30. 11. 2026):** `OFFER_ORDER` v `src/lib/server/repo.ts` — pin editora (featured/priority), pak % a € slevy (kódy před slevami bez kódu, větší výš, % před €), pak ostatní (doprava, dárky…). Na stránce obchodu `groupOffers()` dává za skupinu „kódy“ skupiny, které mají % nebo € slevu. Neřadí se tak `/najlepsie-zlavy/`, `/doprava-zadarmo/`, `/vypredaj/`. Změna je v kódu → projeví se po buildu `Static site` (quick).
+
+## Akcie podľa produktu (/akcie/) — product_deals, since 30. 11. 2026
+- Source: `apps/kuponmat-akce/akce_sk/` (collectors without AI): `lidl_sk` (Lidl.sk Nuxt data, only items with an official old price and an end date) and `kaufland_sk`
+  (weekly leaflet PDF from predajne.kaufland.sk; CZ `KauflandLayout` + decimal-point normalisation in `akce_sk/parse.py`; only items with old price and consistent printed %).
+  Slovak product types: `akce_sk/taxonomy.py` (no match = not published; add keywords there).
+- Loader: `scripts/import-product-deals.ts --target production --chain lidl|kaufland --file x.json --apply` (replaces the chain's rows; rows without valid_to skipped).
+- Runs daily in `bin/kuponmat-sk-letaky.sh` (Malina, 05:35); the static build 06:15 publishes it. Venv: `apps/kuponmat-akce/.venv`.
+- New chain: write `akce_sk/<chain>_sk.py` -> JSON, check accuracy (>= 90 % same price on a sample page), add to the cron script. Billa/Coop/Biedronka/Teta PDFs are the next candidates (need their own layout checks).
+- Audit of stores without any live offer: `scripts/offer-gaps.ts`.
