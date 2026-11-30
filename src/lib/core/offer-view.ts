@@ -73,7 +73,13 @@ export function offerGroup(o: { code?: string | null; has_code?: number; title: 
 }
 
 /** Groups offers like CZ: only when ≥ 6 offers in ≥ 2 groups; singletons (except codes/shipping) merge into "ostatné". */
-export function groupOffers<T extends { code?: string | null; has_code?: number; title: string }>(offers: T[]): Array<{ key: GroupKey; items: T[] }> | null {
+type Valued = { code?: string | null; has_code?: number; title: string; discount_kind?: string | null; discount_value?: number | null; currency?: string | null };
+/** A percentage or EUR-amount discount — the offers that bring the clicks (same rule as OFFER_ORDER in repo.ts). */
+export function isValueOffer(o: Pick<Valued, 'discount_kind' | 'discount_value' | 'currency'>): boolean {
+  return !!o.discount_value && o.discount_value > 0 && (o.discount_kind === 'percent' || (o.discount_kind === 'amount' && o.currency === 'EUR'));
+}
+
+export function groupOffers<T extends Valued>(offers: T[]): Array<{ key: GroupKey; items: T[] }> | null {
   if (offers.length < 6) return null;
   const map = new Map<GroupKey, T[]>();
   for (const o of offers) {
@@ -88,7 +94,11 @@ export function groupOffers<T extends { code?: string | null; has_code?: number;
     }
   }
   if (map.size < 2) return null;
-  return GROUP_ORDER.filter((k) => map.has(k)).map((k) => ({ key: k, items: map.get(k)! }));
+  // codes stay first; then the groups that hold a percentage/EUR discount, then the rest (shipping, club, returns, …) — each in GROUP_ORDER
+  const present = GROUP_ORDER.filter((k) => map.has(k));
+  const hasValue = (k: GroupKey) => map.get(k)!.some(isValueOffer);
+  const ordered = [...present.filter((k) => k === 'kody'), ...present.filter((k) => k !== 'kody' && hasValue(k)), ...present.filter((k) => k !== 'kody' && !hasValue(k))];
+  return ordered.map((k) => ({ key: k, items: map.get(k)! }));
 }
 
 /** Title cleanup (port of kuponmat_clean_coupon_title): drop feed suffixes like " – coupons". */

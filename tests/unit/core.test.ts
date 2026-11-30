@@ -174,6 +174,14 @@ describe('offer presentation (scenario 5)', () => {
     expect(g.map((x) => x.key)).toEqual(['kody', 'doprava', 'ostatne']);
     expect(groupOffers(offers.slice(0, 3))).toBeNull();
   });
+  it('groups holding a percentage/EUR discount come before shipping and the other groups, codes stay first', () => {
+    const offers = [
+      { code: 'A', title: 'x' }, { code: null, title: 'Doprava zadarmo' }, { code: null, title: 'Doprava zadarmo nad 50 €' },
+      { code: null, title: 'Newsletter zľava 10 %', discount_kind: 'percent', discount_value: 1000 }, { code: null, title: 'Newsletter zľava' },
+      { code: null, title: 'Klub vernosti' }, { code: null, title: 'Klub body' },
+    ];
+    expect(groupOffers(offers)!.map((x) => x.key)).toEqual(['kody', 'newsletter', 'doprava', 'klub']);
+  });
 });
 
 describe('importer HTTP guard', async () => {

@@ -81,7 +81,18 @@ const OFFER_COLS = `o.id, o.store_id, s.slug AS store_slug, s.name AS store_name
 const OFFER_FROM = `FROM offers o JOIN stores s ON s.id = o.store_id AND s.status = 'published' LEFT JOIN brands b ON b.id = s.brand_id`;
 /** visible now: params [market, now, now] */
 const VISIBLE = `o.market = ? AND o.publish_status = 'published' AND (o.starts_at IS NULL OR o.starts_at <= ?) AND (o.ends_at IS NULL OR o.ends_at > ?)`;
-const ORDER = `o.featured DESC, o.priority DESC, CASE WHEN o.ends_at IS NULL THEN 1 ELSE 0 END, o.ends_at ASC, o.created_at DESC`;
+/**
+ * Editor pins (featured/priority) first. Then the money offers: percentage and EUR-amount discounts on top (they bring the clicks), coupon codes before
+ * code-less deals, bigger discount first within the same kind (percent and EUR are different units, so percent goes before EUR). Everything else
+ * (free shipping, gifts, other) follows in the old order: codes first, then soonest-ending.
+ */
+export const OFFER_ORDER = `o.featured DESC, o.priority DESC,
+  CASE WHEN (o.discount_kind = 'percent' AND o.discount_value > 0) OR (o.discount_kind = 'amount' AND o.currency = 'EUR' AND o.discount_value > 0) THEN 0 ELSE 1 END,
+  CASE WHEN o.code IS NOT NULL AND o.code != '' THEN 0 ELSE 1 END,
+  CASE WHEN o.discount_value > 0 AND o.discount_kind = 'percent' THEN 0 WHEN o.discount_value > 0 AND o.discount_kind = 'amount' AND o.currency = 'EUR' THEN 1 ELSE 2 END,
+  CASE WHEN o.discount_kind IN ('percent', 'amount') THEN o.discount_value END DESC,
+  CASE WHEN o.ends_at IS NULL THEN 1 ELSE 0 END, o.ends_at ASC, o.created_at DESC`;
+const ORDER = OFFER_ORDER;
 
 const NETWORK_RANK: Record<string, number> = { ehub: 5, cj: 4, dognet: 4, affiliateport: 3, affial: 2 };
 
