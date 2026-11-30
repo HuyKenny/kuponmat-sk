@@ -46,13 +46,19 @@ if (!hreflang.length && canonical) {
     hreflang = [];
   }
 }
+// country switcher (30. 11. 2026): the same page in the other countries when the hreflang cluster has it, else their home page
+const countryTargets = new Map(hreflang.filter((a) => a.lang !== 'sk-SK' && a.lang !== 'x-default').map((a) => [a.lang, a.href] as const));
+const countries = [
+  { lang: 'cs-CZ', label: 'Česko', host: 'kuponmat.cz', home: 'https://kuponmat.cz/', code: 'cs' },
+  { lang: 'pl-PL', label: 'Poľsko', host: 'rabatmat.pl', home: 'https://rabatmat.pl/', code: 'pl' },
+].map((c) => ({ ...c, href: countryTargets.get(c.lang) ?? c.home }));
 const analytics = s.env.ANALYTICS_ENABLED === '1' && !!s.env.GA4_ID;
 const og = ogImage ? (ogImage.startsWith('http') ? ogImage : s.siteUrl + ogImage) : s.siteUrl + '/assets/og-default.png';
 const twitterCard = ogImage ? 'summary' : 'summary_large_image';
 // SERP titles are cut at ~60 characters: drop the trailing " | month" / site suffix instead of letting Google cut mid-word
 const seoTitle = title.length > 62 && title.includes(' | ') ? title.slice(0, title.lastIndexOf(' | ')) : title;
 const organization = isHome
-  ? { '@context': 'https://schema.org', '@type': 'Organization', name: 'Kuponmat.sk', url: s.siteUrl + '/', logo: s.siteUrl + '/assets/icon-512.png', email: 'info@kuponmat.sk', sameAs: ['https://kuponmat.cz/'], founder: { '@type': 'Person', '@id': 'https://huy.cz/#kenny', name: 'Ha Duy Huy', alternateName: 'Kenny', url: 'https://huy.cz/', jobTitle: 'SEO konzultant' } }
+  ? { '@context': 'https://schema.org', '@type': 'Organization', name: 'Kuponmat.sk', url: s.siteUrl + '/', logo: s.siteUrl + '/assets/icon-512.png', email: 'info@kuponmat.sk', sameAs: ['https://kuponmat.cz/', 'https://rabatmat.pl/'], founder: { '@type': 'Person', '@id': 'https://huy.cz/#kenny', name: 'Ha Duy Huy', alternateName: 'Kenny', url: 'https://huy.cz/', jobTitle: 'SEO konzultant' } }
   : null;
 ---
 <!doctype html>
@@ -91,7 +97,7 @@ const organization = isHome
     {env === 'local' && <div class="km-env-banner">LOKÁLNE PROSTREDIE — testovacie dáta</div>}
     <Header isHome={isHome} current={current} />
     <slot />
-    <Footer stores={footer.stores} categories={footer.categories} chains={footer.chains} cookieSettings={analytics} />
+    <Footer stores={footer.stores} categories={footer.categories} chains={footer.chains} countries={countries} countriesTitle="Iné krajiny" cookieSettings={analytics} />
     <CodeModal />
     {analytics && <Consent />}
     <script>

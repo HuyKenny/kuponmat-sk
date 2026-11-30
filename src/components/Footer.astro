@@ -1,8 +1,8 @@
 ---
 import { t } from '../i18n/sk';
 import type { CategoryView, StoreView } from '../lib/server/repo';
-interface Props { stores: StoreView[]; categories: CategoryView[]; chains?: Array<{ slug: string; name: string }>; cookieSettings: boolean }
-const { stores, categories, chains = [], cookieSettings } = Astro.props;
+interface Props { stores: StoreView[]; categories: CategoryView[]; chains?: Array<{ slug: string; name: string }>; countries?: Array<{ lang: string; label: string; host: string; href: string; code: string }>; countriesTitle?: string; cookieSettings: boolean }
+const { stores, categories, chains = [], countries = [], countriesTitle = '', cookieSettings } = Astro.props;
 const year = new Date().getFullYear();
 ---
 <footer class="km-footer">
@@ -33,6 +33,12 @@ const year = new Date().getFullYear();
         <div>
           <h2>Akciové letáky</h2>
           <ul>{chains.map((c) => <li><a href={`/letaky/${c.slug}/`}>{c.name} leták</a></li>)}</ul>
+        </div>
+      )}
+      {countries.length > 0 && (
+        <div>
+          <h2>{countriesTitle}</h2>
+          <ul>{countries.map((c) => <li><a href={c.href} hreflang={c.code} lang={c.code}>{c.label}: {c.host}</a></li>)}</ul>
         </div>
       )}
       <div>
