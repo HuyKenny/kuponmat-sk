@@ -25,19 +25,19 @@ const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
 const rows = await db.all<{ id: number; name: string; domain: string | null; locked_fields: string; camps: string | null; cnames: string | null }>(
   `SELECT s.id, s.name, s.domain, s.locked_fields,
-     (SELECT group_concat(c.approval_status || '/' || c.coupon_allowed || '/' || COALESCE(c.country, '-') || '/' || c.network_id) FROM campaigns c WHERE c.store_id = s.id) AS camps,
+     (SELECT group_concat(c.approval_status || '/' || c.coupon_allowed || '/' || COALESCE(c.country, '-') || '/' || c.network_id, '|') FROM campaigns c WHERE c.store_id = s.id) AS camps,
      (SELECT group_concat(c.name, '|') FROM campaigns c WHERE c.store_id = s.id AND c.approval_status = 'approved') AS cnames
    FROM stores s WHERE s.market = 'sk' AND s.status = 'review' AND (s.restricted_reason IS NULL ${withAdult ? "OR s.restricted_reason = 'obsah pre dospelých'" : ''}) ORDER BY s.name`,
 );
 const out = { publish: [] as typeof rows, forbids: [] as string[], rejected: [] as string[], notSk: [] as string[], locked: [] as string[] };
 for (const s of rows) {
-  const camps = (s.camps ?? '').split(',').filter(Boolean).map((c) => c.split('/'));
+  const camps = (s.camps ?? '').split('|').filter(Boolean).map((c) => c.split('/'));
   if ((RESTRICT.has(s.domain ?? '') && !(withAdult && RESTRICT.get(s.domain ?? '') === 'obsah pre dospelých')) || SKIP.has(s.domain ?? '')) out.notSk.push(`${s.name} (excluded)`);
   else if (locked(s.locked_fields).has('status')) out.locked.push(s.name);
   else if (camps.some((c) => c[1] === 'no') && !withForbidden) out.forbids.push(s.name);
   else if (camps.length && camps.every((c) => c[0] === 'rejected')) out.rejected.push(s.name);
   // "CZ/SK" programs (e.g. CJ "Bushman CZ SK") are sold to Slovakia too: an approved campaign that names SK is SK evidence even on a .cz/.com domain
-  else if ((s.domain ?? '').endsWith('.sk') || camps.some((c) => c[2] === 'SK') || /(^|[^a-z])sk([^a-z]|$)|\.sk\b/i.test(s.cnames ?? '')) out.publish.push(s);
+  else if ((s.domain ?? '').endsWith('.sk') || camps.some((c) => (c[2] ?? '').split(/[,\s]+/).includes('SK')) || /(^|[^a-z])sk([^a-z]|$)|\.sk\b/i.test(s.cnames ?? '')) out.publish.push(s);
   else out.notSk.push(`${s.name} (${s.domain})`);
 }
 console.log(`review ${rows.length}: publish ${out.publish.length}, forbid coupon sites ${out.forbids.length}, rejected ${out.rejected.length}, no SK evidence ${out.notSk.length}, locked ${out.locked.length}`);
