@@ -183,6 +183,17 @@ const webPage = store && data
             </div>
           </Fragment>
         )}
+        {nCodes > 0 && !casino && (
+          <Fragment>
+            <h2>Ako uplatniť zľavový kód {name}</h2>
+            <ol>
+              <li>Na tejto stránke vyberte kód a kliknite na „Získať kód“ – kód sa skopíruje a otvorí sa obchod {name}.</li>
+              <li>Vložte tovar do košíka a v košíku alebo pri dokončení objednávky nájdite pole pre zľavový kód.</li>
+              <li>Kód vložte, potvrďte a skontrolujte, že sa cena v zhrnutí znížila.</li>
+              <li>Ak sa zľava neuplatní, pozrite podmienky pri kóde (minimálna hodnota objednávky, vybrané kategórie, platnosť).</li>
+            </ol>
+          </Fragment>
+        )}
         {store.free_shipping_from_minor !== null && <p>Doprava zadarmo v obchode {name}: pri objednávke od {formatEur(store.free_shipping_from_minor)} (údaj obchodu pre Slovensko).</p>}
       </div>}
 
