@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 const onlyPublished = argv.includes('--only-published');
-// --manual domainkey=/path/logo.png (repeatable): an editor-supplied file wins over every automatic source
+// --manual domainkey=/path/logo.png (repeatable): an editor-supplied file wins over every automatic source and also REPLACES an existing logo of that brand
 const manual = new Map(argv.flatMap((a, i) => (argv[i - 1] === '--manual' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] as [string, string]] : [])));
 const BUCKET = target === 'local' ? 'kuponmat-sk-media-local' : target === 'staging' ? 'kuponmat-sk-media-staging' : 'kuponmat-sk-media';
 const CZ_DIR = '/home/kenny/ai/backups/kuponmat-logos-pred-trim-2026-10-12';
@@ -111,7 +111,8 @@ async function main() {
   const rows = await db.all<{ id: number; root_domain: string; name: string; logo_source_url: string | null; homepage: string | null }>(
     `SELECT b.id, b.root_domain, b.name, b.logo_source_url,
       (SELECT s.homepage_url FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' ${onlyPublished ? "AND s.status = 'published'" : ''} ORDER BY s.status = 'published' DESC LIMIT 1) AS homepage
-     FROM brands b WHERE b.logo_key IS NULL AND EXISTS (SELECT 1 FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' ${onlyPublished ? "AND s.status = 'published'" : ''})`,
+     FROM brands b WHERE (b.logo_key IS NULL ${manual.size ? `OR b.root_domain IN (${[...manual.keys()].map(() => '?').join(',')})` : ''}) AND EXISTS (SELECT 1 FROM stores s WHERE s.brand_id = b.id AND s.market = 'sk' ${onlyPublished ? "AND s.status = 'published'" : ''})`,
+    [...manual.keys()],
   );
   const czFiles = existsSync(CZ_DIR) ? readdirSync(CZ_DIR) : [];
   const czByKey = new Map<string, string>();
