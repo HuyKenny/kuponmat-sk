@@ -4,7 +4,7 @@
  * stuck in review with their .cz homepage. For each: pick a joined text link to the SK host (deep linking allowed → deeplink template),
  * upsert the campaign (external_id = advertiser id, approved), attach to the existing SK store (by domain/slug) or create it,
  * switch homepage to the SK storefront, lock homepage/domain against the catalog import and publish.
- *   tsx scripts/add-cj-sk-joined.ts --target production [--apply]
+ *   tsx scripts/add-cj-sk-joined.ts --target production [--apply] [--only 7174533]
  */
 import { readFileSync } from 'node:fs';
 import { normalize, slugify } from '../src/lib/core/text';
@@ -53,6 +53,7 @@ const LIST: Array<[string, string, string, string | null, string | null]> = [
   ['6404612', 'Swimaholic', 'https://www.swimaholic.sk/', 'sport-a-vybavenie', null],
   ['6203294', 'Tvrdené sklá', 'https://tvrdeneskla.eu/', 'telefony-tablety-a-foto', null],
   ['7643241', 'Puella', 'https://www.puellavone.sk/', 'kozmetika-zdravie-vyziva', null],
+  ['7174533', 'Dedoles', 'https://www.dedoles.sk/', 'panska-a-damska-moda', 'dedoles'], // Dedoles Europe: SK text link 15909263 (no deep linking)
 ];
 const host = (u: string) => new URL(u).host.replace(/^www[0-9]?\./, '');
 
@@ -72,7 +73,10 @@ const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
 const cats = new Map((await db.all<{ id: number; slug: string }>("SELECT id, slug FROM categories WHERE market = 'sk'")).map((c) => [c.slug, c.id]));
 let done = 0;
+// --only <advertiserId>[,<id>…]: handle just those advertisers (new joins) instead of re-upserting the whole list
+const only = argv.includes('--only') ? new Set((argv[argv.indexOf('--only') + 1] ?? '').split(',')) : null;
 for (const [adv, name, home, cat, slug] of LIST) {
+  if (only && !only.has(adv)) continue;
   const skHost = host(home);
   const link = await skLink(adv, skHost);
   await new Promise((r) => setTimeout(r, 500));
