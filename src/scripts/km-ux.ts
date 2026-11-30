@@ -39,14 +39,18 @@ const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = docu
 interface IdxStore { n: string; s: string; l: string | null; c: number; d: string }
 interface IdxOffer { i: number; t: string; s: string; n: string }
 let idxPromise: Promise<{ stores: IdxStore[]; offers: IdxOffer[] }> | null = null;
-function loadIndex(): Promise<{ stores: IdxStore[]; offers: IdxOffer[] }> {
-  idxPromise ??= fetch('/api/index.json')
-    .then((r) => (r.ok ? r.json() : { stores: [], offers: [] }))
-    .catch(() => {
-      idxPromise = null;
-      return { stores: [], offers: [] };
-    });
-  return idxPromise;
+type Idx = { stores: IdxStore[]; offers: IdxOffer[] };
+function loadIndex(): Promise<Idx> {
+  const p: Promise<Idx> =
+    idxPromise ??
+    fetch('/api/index.json')
+      .then((r) => (r.ok ? (r.json() as Promise<Idx>) : { stores: [], offers: [] }))
+      .catch(() => {
+        idxPromise = null;
+        return { stores: [], offers: [] };
+      });
+  idxPromise = p;
+  return p;
 }
 
 /** Same ranking as src/lib/server/search.ts matchStores (prefix first, compact names like "drmax"). */
