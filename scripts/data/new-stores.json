@@ -1,4 +1,122 @@
 [
- {"name":"4F Store","domain":"4fstore.sk","cat":"panska-a-damska-moda"},
- {"name":"H&M","domain":"hm.com","cat":"panska-a-damska-moda"}
+ {
+  "name": "4F Store",
+  "domain": "4fstore.sk",
+  "cat": "panska-a-damska-moda"
+ },
+ {
+  "name": "H&M",
+  "domain": "hm.com",
+  "cat": "panska-a-damska-moda"
+ },
+ {
+  "name": "Superlove",
+  "domain": "superlove.sk",
+  "cat": "eroticky-tovar"
+ },
+ {
+  "name": "Topánkovo",
+  "domain": "topankovo.sk",
+  "cat": "obuv"
+ },
+ {
+  "name": "Empik Foto",
+  "domain": "empikfoto.sk",
+  "cat": "telefony-tablety-a-foto"
+ },
+ {
+  "name": "Megaknihy",
+  "domain": "megaknihy.sk",
+  "cat": "knihy-filmy-a-hry"
+ },
+ {
+  "name": "Top4Running",
+  "domain": "top4running.sk",
+  "cat": "sport-a-vybavenie"
+ },
+ {
+  "name": "Muziker",
+  "domain": "muziker.sk",
+  "cat": "elektronika-a-spotrebice"
+ },
+ {
+  "name": "Timestore",
+  "domain": "timestore.sk",
+  "cat": "doplnky-hodinky-a-sperky"
+ },
+ {
+  "name": "GigaLekáreň",
+  "domain": "gigalekaren.sk",
+  "cat": "lekaren-a-zdravie"
+ },
+ {
+  "name": "MK Lozkoviny",
+  "domain": "mklozkoviny.sk",
+  "cat": "dom-a-zahrada"
+ },
+ {
+  "name": "Valachshop",
+  "domain": "valachshop.sk",
+  "cat": "moda-a-doplnky"
+ },
+ {
+  "name": "Shooos",
+  "domain": "shooos.sk",
+  "cat": "obuv"
+ },
+ {
+  "name": "Albi",
+  "domain": "albi.sk",
+  "cat": "detsky-tovar-a-hracky"
+ },
+ {
+  "name": "Veneti",
+  "domain": "veneti.sk",
+  "cat": "moda-a-doplnky"
+ },
+ {
+  "name": "TravelKing",
+  "domain": "travelking.sk",
+  "cat": "cestovanie-a-ubytovanie"
+ },
+ {
+  "name": "Tchibo",
+  "domain": "tchibo.sk",
+  "cat": "vina-kava-a-delikatesy"
+ },
+ {
+  "name": "Najkoberce",
+  "domain": "najkoberce.sk",
+  "cat": "dom-a-zahrada"
+ },
+ {
+  "name": "Fusakle",
+  "domain": "fusakle.sk",
+  "cat": "detska-moda"
+ },
+ {
+  "name": "Sensilab",
+  "domain": "sensilab.sk",
+  "cat": "zdrava-vyziva-a-superpotraviny"
+ },
+ {
+  "name": "Estilofina",
+  "domain": "estilofina.sk",
+  "cat": "kozmetika-zdravie-vyziva"
+ },
+ {
+  "name": "Lapert",
+  "domain": "lapert.sk",
+  "cat": "dom-a-zahrada"
+ },
+ {
+  "name": "Svet plodov",
+  "domain": "svetplodu.sk",
+  "cat": "potraviny-a-napoje"
+ },
+ {
+  "name": "Philips eShop",
+  "domain": "philips-eshop.sk",
+  "cat": "elektronika-a-spotrebice"
+ }
 ]
