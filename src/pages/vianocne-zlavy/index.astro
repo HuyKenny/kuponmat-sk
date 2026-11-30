@@ -6,12 +6,19 @@ import Faq from '../../components/Faq.astro';
 import CouponRow from '../../components/CouponRow.astro';
 import { popularStores, site } from '../../lib/server/site';
 import { partsInTz } from '../../lib/core/dates';
+import { formatEur } from '../../lib/core/money';
 
 const s = site();
 const p = partsInTz(s.now * 1000, 'Europe/Bratislava');
 const year = p.m === 12 && p.d > 26 ? p.y + 1 : p.y;
 const offers = await s.repo.offers(`(o.search_norm LIKE '%vianoc%' OR o.search_norm LIKE '%mikulas%' OR o.search_norm LIKE '%advent%') AND s.kind != 'casino'`, [], 60);
 const stores = await popularStores(s, 40, false);
+const xmasIds = new Set(offers.map((o) => o.id));
+const codes = (await s.repo.offers("o.type = 'code' AND s.kind != 'casino'", [], 40)).filter((o) => !xmasIds.has(o.id)).slice(0, 12);
+const shipRows = await s.repo.offers("o.discount_kind = 'free_shipping' AND o.min_order_minor IS NOT NULL AND o.currency = 'EUR' AND s.kind != 'casino'", [], 200);
+const shipBest = new Map<number, { store: string; slug: string; from: number }>();
+for (const o of shipRows) { const cur = shipBest.get(o.store_id); if (!cur || o.min_order_minor! < cur.from) shipBest.set(o.store_id, { store: o.store_name, slug: o.store_slug, from: o.min_order_minor! }); }
+const ship = [...shipBest.values()].sort((a, b) => a.from - b.from).slice(0, 12);
 const faq = [
   { q: 'Kde nájdem vianočné zľavy?', a: 'Na tejto stránke zhromažďujeme akcie, ktoré obchody sami označujú ako vianočné, mikulášske alebo adventné. Pri každej ponuke nájdete odkaz do obchodu.' },
   { q: 'Kedy objednávať vianočné darčeky?', a: 'Čím skôr, tým lepšie. Doba doručenia sa pred sviatkami predlžuje, preto si pri objednávke skontrolujte poslednú objednávku s doručením pred Vianocami na webe obchodu.' },
@@ -19,7 +26,7 @@ const faq = [
   { q: 'Platia kódy aj na darčekové poukazy?', a: 'Často nie. Obchody zvyknú niektoré produkty zo zliav vylúčiť, preto si pozrite podmienky konkrétnej akcie.' },
 ];
 ---
-<Base title={`Vianočné zľavy ${year}: akcie e-shopov na darčeky`} description={`Vianočné zľavy ${year} na Slovensku.${offers.length ? ` ${offers.length} akcií e-shopov s vianočnou tematikou.` : ''} Prehľad kupónov a akcií slovenských e-shopov na darčeky.`} noindex={offers.length < 3} pageType="other">
+<Base title={`Vianočné zľavy ${year}: kódy, doprava zadarmo a akcie na darčeky`} description={`Vianočné zľavy ${year} na Slovensku.${offers.length ? ` ${offers.length} akcií e-shopov s vianočnou tematikou.` : ''} Prehľad kupónov a akcií slovenských e-shopov na darčeky.`} noindex={offers.length < 3} pageType="other">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[`Vianočné zľavy ${year}`, '']]} />
     <div class="km-store-header"><div class="km-store-header-info"><h1>Vianočné zľavy {year}</h1><p class="km-store-intro">Akcie a kupóny slovenských e-shopov, ktoré obchody označujú ako vianočné, mikulášske alebo adventné. Platnosť a podmienky si overte pri objednávke.</p></div></div>
@@ -29,7 +36,26 @@ const faq = [
         <div class="km-coupon-list">{offers.map((o) => <CouponRow offer={o} now={s.now} placement="xmas_hub" />)}</div>
       </section>
     )}
-    <p class="km-store-intro">Pozrite aj <a href="/black-friday/">Black Friday</a>, <a href="/cyber-monday/">Cyber Monday</a> a <a href="/doprava-zadarmo/">dopravu zadarmo</a>.</p>
+    {codes.length > 0 && (
+      <section class="km-section">
+        <h2>Zľavové kódy na darčeky</h2>
+        <p class="km-store-intro">Aktuálne kódy obchodov, ktoré môžete použiť pri vianočných nákupoch. Platnosť a výnimky (napríklad už zľavnený tovar) určuje obchod.</p>
+        <div class="km-coupon-list">{codes.map((o) => <CouponRow offer={o} now={s.now} placement="xmas_hub_codes" />)}</div>
+      </section>
+    )}
+    {ship.length > 0 && (
+      <section class="km-section">
+        <h2>Doprava zadarmo pred Vianocami: od akej sumy</h2>
+        <div class="km-akce-tabulka-wrap km-table-wrap">
+          <table class="km-akce-tabulka km-table">
+            <thead><tr><th scope="col">Obchod</th><th scope="col">Doprava zadarmo od</th></tr></thead>
+            <tbody>{ship.map((r) => <tr><td><a href={`/obchod/${r.slug}/`}>{r.store}</a></td><td class="num">{formatEur(r.from)}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p class="km-store-intro">Všetky obchody nájdete v prehľade <a href="/doprava-zadarmo/">doprava zadarmo</a>. Posledný deň na objednávku s doručením pred Vianocami uvádza každý obchod na svojom webe.</p>
+      </section>
+    )}
+    <p class="km-store-intro">Pozrite aj <a href="/vianocne-darceky-2026/">vianočné darčeky podľa rozpočtu</a>, <a href="/letaky/">akciové letáky</a>, <a href="/black-friday/">Black Friday</a>, <a href="/cyber-monday/">Cyber Monday</a> a <a href="/doprava-zadarmo/">dopravu zadarmo</a>.</p>
     {stores.length > 0 && (
       <section class="km-section">
         <h2>Obchody s darčekmi, ktorých zľavy sledujeme</h2>
