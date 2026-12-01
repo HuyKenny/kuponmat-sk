@@ -47,3 +47,29 @@ if (apply) {
   if (o) console.log('  ', (await decideOffer(db, o.id, 'publish', true, { actor: 'add-zlavomat', market: 'sk', now })).ok ? 'offer published' : 'offer NOT published');
   await db.run("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = 'sk' AND key = 'data_version'", [now]);
 }
+
+// Extra landing pages given by the editor (the shop blocks bots, so texts stay neutral: no discounts, no dates).
+// Same UTM tracking parameters as the home link, only path and utm_content differ.
+const PAGES = [
+  { key: 'advent', path: '/adventny-kalendar', content: 'adventny-kalendar', title: 'Adventný kalendár na Zľavomate', desc: 'Zľavomat.sk má samostatnú stránku s adventným kalendárom. Aktuálne ponuky, ceny a podmienky nájdeš priamo na nej; kuponmat.sk ich neuvádza, aby nezobrazoval neaktuálne údaje.' },
+];
+for (const p of PAGES) {
+  const u = new URL(link);
+  u.pathname = p.path;
+  u.searchParams.set('utm_content', p.content);
+  const url = u.toString();
+  if (!isSafeOutboundUrl(url)) throw new Error(`unsafe url for ${p.key}`);
+  console.log(`${apply ? '+' : '·'} offer ${p.key} → ${u.origin}${u.pathname}`);
+  if (!apply) continue;
+  const acc = (await db.first<{ id: number }>("SELECT id FROM network_accounts WHERE network_id = 'own'"))!.id;
+  const camp = (await db.first<{ id: number }>("SELECT id FROM campaigns WHERE network_id = 'own' AND external_id = ?", [`affiliate-${SLUG}`]))!.id;
+  const dedup = `manual:affiliate:${SLUG}-${p.key}`;
+  await db.run(
+    `INSERT INTO offers (market, store_id, source, network_id, account_id, campaign_id, dedup_key, type, title, description, target_url, affiliate_url, link_status, publish_status, market_status, market_evidence, verify_status, verify_note, search_norm, created_at, updated_at)
+     VALUES ('sk', ?, 'manual', 'own', ?, ?, ?, 'deal', ?, ?, ?, ?, 'affiliate', 'review', 'confirmed', ?, 'unverified', 'Stránku zadal redaktor; obsah za botovým štítom nečítaný', ?, ?, ?)
+     ON CONFLICT (dedup_key) DO UPDATE SET title = excluded.title, description = excluded.description, affiliate_url = excluded.affiliate_url, target_url = excluded.target_url, updated_at = excluded.updated_at`,
+    [store.id, acc, camp, dedup, p.title, p.desc, `https://www.zlavomat.sk${p.path}`, url, JSON.stringify(['stránka zlavomat.sk zadaná redaktorom']), normalize(`${p.title} ${SLUG}`), now, now],
+  );
+  const o = await db.first<{ id: number }>('SELECT id FROM offers WHERE dedup_key = ?', [dedup]);
+  if (o) console.log('  ', (await decideOffer(db, o.id, 'publish', true, { actor: 'add-zlavomat', market: 'sk', now })).ok ? 'offer published' : 'offer NOT published');
+}
