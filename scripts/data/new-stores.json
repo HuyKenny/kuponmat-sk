@@ -118,5 +118,10 @@
   "name": "Philips eShop",
   "domain": "philips-eshop.sk",
   "cat": "elektronika-a-spotrebice"
+ },
+ {
+  "name": "Zľavomat",
+  "domain": "zlavomat.sk",
+  "cat": "sluzby"
  }
 ]
