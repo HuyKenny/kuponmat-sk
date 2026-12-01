@@ -133,7 +133,7 @@ const webPage = store && data
       )) : (
         <div class="km-coupon-list">
           {data.active.length ? data.active.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_list" />) : (
-            <div class="km-store-empty"><h3>{t.store.empty}</h3><p>{t.store.emptyHint}</p></div>
+            <div class="km-store-empty"><h3>{t.store.empty}</h3><p>{t.store.emptyHint}</p>{visitHref && <p><a href={visitHref} class="km-visit-store" rel={visitRel} target="_blank">{t.cta.visitStore}</a></p>}</div>
           )}
         </div>
       )}
