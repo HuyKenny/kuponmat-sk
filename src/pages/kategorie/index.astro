@@ -6,7 +6,7 @@ import { categoriesCached, site } from '../../lib/server/site';
 const s = site();
 const cats = (await categoriesCached(s)).filter((c) => !c.hidden);
 ---
-<Base title={`${t.categories.h1}${t.seo.suffix}`} description={t.categories.intro} pageType="categories" current="/kategorie/">
+<Base title={`${t.categories.h1}${t.seo.suffix}`} description={t.categories.seoDescHub} pageType="categories" current="/kategorie/">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.categories.title, '']]} />
     <section class="km-section">

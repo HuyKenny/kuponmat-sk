@@ -13,8 +13,11 @@ const [current, upcoming, chains] = await Promise.all([
   s.repo.flyers('f.valid_from > ?', [today], 24),
   s.repo.flyerChains(),
 ]);
-const names = [...new Set(current.map((f) => f.chain_name))];
-const hubDesc = `Akciové letáky na ${monthYear(s.now)}: ${names.length ? names.slice(0, 8).join(', ') : 'letáky slovenských reťazcov'}. Aktuálne ceny a akcie na jednom mieste, platnosť podľa reťazca.`;
+// biggest searches first (Ahrefs SK 12. 12. 2026: Lidl, Kaufland, Tesco, Billa ≫ the rest)
+const RANK = ['Lidl', 'Kaufland', 'Tesco', 'Billa', 'COOP Jednota', 'Terno', 'Action', 'dm', 'Fresh', 'OBI'];
+const rk = (n: string) => (RANK.indexOf(n) + 1 || 99);
+const names = [...new Set(current.map((f) => f.chain_name))].sort((a, b) => rk(a) - rk(b));
+const hubDesc = [8, 7, 6, 5, 4].map((n) => `Akciové letáky na ${monthYear(s.now)}: ${names.length ? names.slice(0, n).join(', ') : 'letáky slovenských reťazcov'}. Aktuálne ceny a akcie na jednom mieste, platnosť podľa reťazca.`).find((x) => x.length <= 158) ?? `Akciové letáky na ${monthYear(s.now)}: ${names.slice(0, 4).join(', ')} a ďalšie reťazce.`;
 ---
 <Base title={`Akciové letáky ${monthYear(s.now)} – všetky reťazce${t.seo.suffix}`} description={hubDesc} pageType="flyer" current="/letaky/">
   <main><div class="km-container">

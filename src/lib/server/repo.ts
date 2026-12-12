@@ -415,6 +415,16 @@ export class Repo {
     );
   }
 
+  /** Product deals of one flyer: rows tied to it, or (older loaders without flyer_id) the chain's deals inside its validity. */
+  async flyerDeals(flyerId: number, chainId: number, from: string, to: string, limit = 30) {
+    return this.db.all<{ product_slug: string; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string }>(
+      `SELECT product_slug, product_name, price_minor, old_price_minor, unit, valid_from, valid_to FROM product_deals
+       WHERE market = ? AND status = 'published' AND (flyer_id = ? OR (flyer_id IS NULL AND chain_id = ? AND valid_from >= ? AND valid_to <= ?))
+       ORDER BY CASE WHEN old_price_minor > price_minor THEN 1.0 * price_minor / old_price_minor ELSE 1 END, product_name LIMIT ?`,
+      [this.market, flyerId, chainId, from, to, limit],
+    );
+  }
+
   async productDeals(productSlug: string) {
     return this.db.all<{ id: number; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string; note: string | null; chain_slug: string; chain_name: string; flyer_slug: string | null }>(
       `SELECT d.id, d.product_name, d.price_minor, d.old_price_minor, d.unit, d.valid_from, d.valid_to, d.note, c.slug AS chain_slug, c.name AS chain_name, f.slug AS flyer_slug

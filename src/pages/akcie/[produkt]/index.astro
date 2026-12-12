@@ -7,6 +7,8 @@ import { t } from '../../../i18n/sk';
 import { site } from '../../../lib/server/site';
 import { formatEur } from '../../../lib/core/money';
 import { ymdToSk } from '../../../lib/core/dates';
+import Faq from '../../../components/Faq.astro';
+import JsonLd from '../../../components/JsonLd.astro';
 const s = site();
 const slug = Astro.params.produkt ?? '';
 const deals = /^[a-z0-9-]{1,90}$/.test(slug) ? await s.repo.productDeals(slug) : [];
@@ -17,13 +19,21 @@ const chains = [...new Set(deals.map((d) => d.chain_name))];
 const best = deals[0];
 const fitT = (x: string) => (x.length <= 62 ? x : null);
 const title = best ? (fitT(`${name} v akcii tento týždeň: od ${formatEur(best.price_minor)} (${chains.slice(0, 3).join(', ')})`) ?? fitT(`${name} v akcii tento týždeň: od ${formatEur(best.price_minor)}`) ?? `${name} v akcii`) : '';
-const desc = best ? `Najlacnejšie ${name.toLowerCase()} tento týždeň: ${best.chain_name} za ${formatEur(best.price_minor)}${best.unit ? ` (${best.unit})` : ''}. Porovnanie ${deals.length} ${deals.length === 1 ? 'ceny' : 'cien'} z letákov ${chains.join(', ')} s platnosťou.` : '';
+const u = (x: string | null) => (x ? x.replace(/(\d)\.(\d)/g, '$1,$2') : x); // SK decimal comma in "19,46 €/kg"
+const last = deals.reduce((a, d) => (d.valid_to > a ? d.valid_to : a), '');
+const faq = !best ? [] : [
+  { q: `Kde je ${name.toLowerCase()} tento týždeň najlacnejšie?`, a: `Najnižšia akciová cena je ${formatEur(best.price_minor)} v reťazci ${best.chain_name}${best.unit ? ` (${u(best.unit)})` : ''}, platí ${ymdToSk(best.valid_from)} – ${ymdToSk(best.valid_to)}. Pri rôznych baleniach porovnajte aj cenu za kilogram alebo liter v tabuľke.` },
+  ...(chains.length > 1 ? [{ q: `V ktorých letákoch je ${name.toLowerCase()} v akcii?`, a: `Tento týždeň v letákoch ${chains.join(', ')} — spolu ${deals.length} ${deals.length < 5 ? 'ponuky' : 'ponúk'}.` }] : []),
+  { q: `Dokedy platia akcie na ${name.toLowerCase()}?`, a: `Najneskôr končiaca akcia platí do ${ymdToSk(last)}. Ceny platia v uvedenom termíne a do vypredania zásob; nové letáky pridávame každý deň.` },
+];
+const itemList = deals.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name: `${name} v akcii`, numberOfItems: deals.length, itemListElement: deals.slice(0, 30).map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${d.product_name}${d.unit ? ` ${u(d.unit)}` : ''} – ${d.chain_name} ${formatEur(d.price_minor)}` })) } : null;
+const desc = best ? `${name} v akcii tento týždeň od ${formatEur(best.price_minor)} (${best.chain_name}${best.unit ? `, ${u(best.unit)}` : ''}). Porovnanie ${deals.length} ${deals.length === 1 ? 'ceny' : 'cien'} z letákov ${chains.join(', ')} s platnosťou.` : '';
 ---
 {!deals.length ? <NotFound /> : (
 <Base title={title} description={desc.slice(0, 158)} noindex={deals.length < 3} pageType="products">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.products.title, '/akcie/'], [name, '']]} />
-    <div class="km-letak-obchod-header"><h1>{t.products.product(name)}</h1><p class="km-store-intro"><strong>Najlacnejšie tento týždeň: {best!.chain_name} za {formatEur(best!.price_minor)}{best!.unit ? ` (${best!.unit})` : ''}</strong>, platí {ymdToSk(best!.valid_from)} – {ymdToSk(best!.valid_to)}.{chains.length > 1 ? ` Porovnávame ${chains.length} reťazce: ${chains.join(', ')}.` : ''}</p><p class="km-store-intro">{t.products.intro}</p></div>
+    <div class="km-letak-obchod-header"><h1>{t.products.product(name)}</h1><p class="km-store-intro"><strong>Najnižšia akciová cena tento týždeň: {best!.chain_name} za {formatEur(best!.price_minor)}{best!.unit ? ` (${u(best!.unit)})` : ''}</strong>, platí {ymdToSk(best!.valid_from)} – {ymdToSk(best!.valid_to)}.{chains.length > 1 ? ` Porovnávame ${chains.length} reťazce: ${chains.join(', ')}.` : ''}</p><p class="km-store-intro">{t.products.intro}</p></div>
     <div class="km-akce-tabulka-wrap km-table-wrap">
       <table class="km-akce-tabulka km-table">
         <thead><tr><th scope="col">{t.products.table.chain}</th><th scope="col">{t.products.table.price}</th><th scope="col">{t.products.table.old}</th><th scope="col">{t.products.table.unit}</th><th scope="col">{t.products.table.validity}</th></tr></thead>
@@ -33,13 +43,15 @@ const desc = best ? `Najlacnejšie ${name.toLowerCase()} tento týždeň: ${best
               <td>{d.flyer_slug ? <a href={`/letak/${d.flyer_slug}/`}>{d.chain_name}</a> : d.chain_name}</td>
               <td class="num">{formatEur(d.price_minor)}</td>
               <td class="old">{d.old_price_minor ? formatEur(d.old_price_minor) : '—'}</td>
-              <td>{d.unit ?? '—'}</td>
+              <td>{u(d.unit) ?? '—'}</td>
               <td>{ymdToSk(d.valid_from)} – {ymdToSk(d.valid_to)}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    {faq.length > 0 && <section class="km-section"><div class="km-section-header"><h2>Časté otázky: {name.toLowerCase()} v akcii</h2></div><Faq items={faq} /></section>}
   </div></main>
+  {itemList && <JsonLd data={itemList} />}
 </Base>
 )}
