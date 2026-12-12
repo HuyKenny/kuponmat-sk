@@ -33,7 +33,7 @@ describe('store SERP title', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, xmas: true })).toBe('Hebe zľavový kód: vianočné zľavy 2026');
   });
   it('ignores values too small to be a hook', () => {
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestPct: 3, bestFixed: 1 })).toBe('Hebe zľavový kód ' + m + ' – 1 ponuka');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestPct: 3, bestFixed: 1 })).toBe('Hebe zľavový kód a kupóny | ' + m);
   });
   it('long names keep the brand + phrase and drop the extras', () => {
     expect(t.store.serpTitle('Veľmi dlhý názov obchodu s doplnkami pre domácnosť', m, { ...base, n: 5, codes: 5 })).toBe('Veľmi dlhý názov obchodu s doplnkami pre domácnosť zľavový kód');

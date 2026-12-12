@@ -25,11 +25,19 @@ const store = chain?.store_id ? (await s.repo.storesByIds([chain.store_id]))[0] 
 const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
 const cur = current[0] ?? null;
 const next = upcoming[0] ?? null;
-// SERP: chain + "leták" + validity of the running flyer (freshness is what ranks flyer pages)
-const title = chain ? (cur ? `${chain.name} leták ${flyerSpan(cur.valid_from, cur.valid_to, cur.end_derived)} ${cur.valid_from.slice(0, 4)} – akciový leták` : `${chain.name} leták – aktuálny akciový leták`) : '';
+// SERP: chain + "leták" + validity of the running flyer (freshness is what ranks flyer pages); people search "leták X online"
+// and "leták na budúci týždeň", so the next flyer goes into the title when we already have it (GSC 12/2026: Kaufland pos. 5, CTR 0 %)
+const fit = (x: string) => (x.length <= 62 ? x : null);
+const title = chain
+  ? cur
+    ? (next ? fit(`${chain.name} leták ${flyerSpan(cur.valid_from, cur.valid_to, cur.end_derived)} + nový od ${dm(next.valid_from)}`) : null) ??
+      fit(`${chain.name} leták ${flyerSpan(cur.valid_from, cur.valid_to, cur.end_derived)} – aktuálny leták online`) ??
+      `${chain.name} leták ${flyerSpan(cur.valid_from, cur.valid_to, cur.end_derived)} ${cur.valid_from.slice(0, 4)}`
+    : `${chain.name} leták – aktuálny akciový leták online`
+  : '';
 const desc = chain
   ? cur
-    ? `Aktuálny leták ${chain.name} platí ${cur.end_derived ? `od ${ymdToSk(cur.valid_from)}` : `${ymdToSk(cur.valid_from)} – ${ymdToSk(cur.valid_to)}`} (${cur.page_count} ${plural(cur.page_count, 'strana', 'strany', 'strán')}). Akciové ceny a ponuky${next ? `, pripravený je aj leták od ${dm(next.valid_from)}` : ''}.`
+    ? `${chain.name} leták online: aktuálny leták platí ${cur.end_derived ? `od ${ymdToSk(cur.valid_from)}` : `${ymdToSk(cur.valid_from)} – ${ymdToSk(cur.valid_to)}`}, ${cur.page_count} ${plural(cur.page_count, 'strana', 'strany', 'strán')} na prelistovanie${next ? `. Leták na budúci týždeň (od ${dm(next.valid_from)}) je už tu.` : '. Akciové ceny a ponuky.'}`
     : `Akciové letáky ${chain.name}: ${archive.length ? 'prezrite si staršie letáky na porovnanie cien a sledujte nový' : 'aktuálny leták zatiaľ pripravujeme'}.`
   : '';
 // weekday of the start dates we actually observed (only stated when ≥ 3 flyers agree)

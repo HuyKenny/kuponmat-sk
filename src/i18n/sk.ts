@@ -201,7 +201,7 @@ export const t = {
         (eur ? fit(`${base}: ${eur} € zľava | ${month}`) : null) ??
         (f.codes >= 2 ? fit(`${base}: ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')} | ${month}`) : null) ??
         (f.shipEur ? fit(`${base} | doprava zadarmo od ${f.shipEur} €`) : null) ??
-        (f.n > 0 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
+        (f.n >= 3 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
         fit(`${base} a kupóny | ${month}`) ??
         fit(`${base} ${month}`) ??
         base
