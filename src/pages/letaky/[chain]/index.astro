@@ -9,6 +9,7 @@ import Faq from '../../../components/Faq.astro';
 import { site } from '../../../lib/server/site';
 import { flyerSpan, ymdToSk } from '../../../lib/core/dates';
 import { plural } from '../../../lib/core/text';
+import { formatEur } from '../../../lib/core/money';
 const s = site();
 const slug = Astro.params.chain ?? '';
 const chain = /^[a-z0-9-]{1,90}$/.test(slug) ? await s.repo.chainBySlug(slug) : null;
@@ -21,6 +22,7 @@ const [current, upcoming, archive] = chain
       s.repo.flyers('f.chain_id = ? AND f.valid_to < ?', [chain.id, today], 24),
     ])
   : [[], [], []];
+const deals = chain ? await s.repo.chainDeals(chain.id, 30) : [];
 const store = chain?.store_id ? (await s.repo.storesByIds([chain.store_id]))[0] : null;
 const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
 const cur = current[0] ?? null;
@@ -50,6 +52,7 @@ const faq = chain
   ? [
       ...(cur ? [{ q: `Dokedy platí aktuálny leták ${chain.name}?`, a: `Aktuálny leták ${chain.name} platí ${cur.end_derived ? `od ${ymdToSk(cur.valid_from)}` : `od ${ymdToSk(cur.valid_from)} do ${ymdToSk(cur.valid_to)}`} a má ${cur.page_count} ${plural(cur.page_count, 'stranu', 'strany', 'strán')}. Platnosť uvádzame podľa reťazca.` }] : []),
       ...(topN >= 3 && topDay !== null ? [{ q: `Kedy vychádza nový leták ${chain.name}?`, a: `Podľa letákov, ktoré sme zaznamenali, začína nový leták ${chain.name} najčastejšie v ${wdNames[topDay]}. Presný termín určuje reťazec, preto novinky sledujeme priebežne.` }] : []),
+      ...(deals.length >= 3 ? [{ q: `Čo je v akcii v letáku ${chain.name}?`, a: `Napríklad ${deals.slice(0, 3).map((d) => `${d.product_name} za ${formatEur(d.price_minor)}`).join(', ')}. Ďalšie akciové produkty a ich pôvodné ceny nájdete v tabuľke vyššie.` }] : []),
       ...(next ? [{ q: `Je už známy ďalší leták ${chain.name}?`, a: `Áno, leták ${chain.name} platný od ${ymdToSk(next.valid_from)}${next.end_derived ? '' : ` do ${ymdToSk(next.valid_to)}`} už máme pripravený v sekcii Pripravované letáky.` }] : []),
       { q: `Ako využiť leták ${chain.name} a ušetriť viac?`, a: `Porovnajte ceny v letáku s bežnou cenou v obchode${store ? ` a skontrolujte aktuálne zľavové kódy na stránke kupónov ${store.name}` : ''}. Ceny a dostupnosť tovaru platia podľa podmienok reťazca.` },
     ]
@@ -65,6 +68,27 @@ const faq = chain
       <div class="km-section-header"><h2>{t.flyers.current}</h2></div>
       {current.length ? <div class="km-letak-mrizka">{current.map((f, i) => <FlyerTile flyer={f} today={today} eager={i === 0} />)}</div> : <p class="km-letak-prazdny">{t.flyers.chainEmpty(chain.name)}</p>}
     </section>
+    {deals.length > 0 && (
+      <section class="km-section">
+        <div class="km-section-header"><h2>Akcie z letáku {chain.name}: vybrané produkty</h2></div>
+        <div class="km-akce-tabulka-wrap km-table-wrap">
+          <table class="km-akce-tabulka km-table">
+            <thead><tr><th scope="col">Produkt</th><th scope="col">Akciová cena</th><th scope="col">Pôvodne</th><th scope="col">Platnosť</th></tr></thead>
+            <tbody>
+              {deals.map((d) => (
+                <tr>
+                  <td><a href={`/akcie/${d.product_slug}/`}>{d.product_name}</a>{d.unit ? <span class="km-akce-unit"> ({d.unit})</span> : null}</td>
+                  <td class="num">{formatEur(d.price_minor)}{d.old_price_minor && d.old_price_minor > d.price_minor ? <span class="km-akce-pct"> −{Math.round((1 - d.price_minor / d.old_price_minor) * 100)} %</span> : null}</td>
+                  <td class="old">{d.old_price_minor ? formatEur(d.old_price_minor) : '—'}</td>
+                  <td>{ymdToSk(d.valid_from)} – {ymdToSk(d.valid_to)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="km-letak-archiv-popis">Ceny preberáme z letáku reťazca; platia v uvedenom termíne a do vypredania zásob. Porovnanie cien naprieč reťazcami nájdete v sekcii <a href="/akcie/">Akcie</a>.</p>
+      </section>
+    )}
     {upcoming.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.upcoming}</h2></div><div class="km-letak-mrizka">{upcoming.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
     {archive.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.archive}</h2></div><p class="km-letak-archiv-popis">Staršie letáky necháme online pre porovnanie cien; ich ceny už neplatia.</p><div class="km-letak-mrizka">{archive.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
     {faq.length > 0 && <section class="km-section"><div class="km-section-header"><h2>Časté otázky k letáku {chain.name}</h2></div><Faq items={faq} /></section>}

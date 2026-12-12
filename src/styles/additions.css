@@ -83,3 +83,7 @@ button.coupon-action-button { -webkit-appearance: none; appearance: none; }
 .km-search-offers li { padding: .75rem 1rem; border: 1px solid rgba(0, 0, 0, .08); border-radius: 10px; background: #fff; }
 .km-search-offers a { font-weight: 600; }
 .km-search-offers small { opacity: .7; }
+
+/* chain flyer page: deals table extras */
+.km-akce-unit { color: var(--color-text-secondary); font-size: .9em; }
+.km-akce-pct { margin-left: .35em; font-weight: 600; color: var(--color-accent); white-space: nowrap; }

@@ -377,6 +377,16 @@ export class Repo {
     );
   }
 
+  /** Running product deals of one chain (flyer page: unique, query-shaped content like "kaufland akcia maslo"), biggest discount first. */
+  async chainDeals(chainId: number, limit = 30) {
+    return this.db.all<{ product_slug: string; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string }>(
+      `SELECT product_slug, product_name, price_minor, old_price_minor, unit, valid_from, valid_to FROM product_deals
+       WHERE market = ? AND chain_id = ? AND status = 'published' AND valid_from <= ? AND valid_to >= ?
+       ORDER BY CASE WHEN old_price_minor > price_minor THEN 1.0 * price_minor / old_price_minor ELSE 1 END, product_name LIMIT ?`,
+      [this.market, chainId, this.today(), this.today(), limit],
+    );
+  }
+
   async productDeals(productSlug: string) {
     return this.db.all<{ id: number; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string; note: string | null; chain_slug: string; chain_name: string; flyer_slug: string | null }>(
       `SELECT d.id, d.product_name, d.price_minor, d.old_price_minor, d.unit, d.valid_from, d.valid_to, d.note, c.slug AS chain_slug, c.name AS chain_name, f.slug AS flyer_slug
