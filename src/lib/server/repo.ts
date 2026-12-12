@@ -234,6 +234,30 @@ export class Repo {
     return r?.t ?? null;
   }
 
+  /** When a network last returned an approved campaign of the store (import runs daily) — "ponuky skontrolované", not a data change. */
+  async storeCheckedAt(storeId: number): Promise<number | null> {
+    const r = await this.db.first<{ t: number | null }>(`SELECT MAX(fetched_at) AS t FROM campaigns WHERE store_id = ? AND market = ? AND approval_status = 'approved'`, [storeId, this.market]);
+    return r?.t ?? null;
+  }
+
+  /** Older (expired) codes of a store, for pages without a live code: real history, clearly labelled as not valid. */
+  async olderCodes(storeId: number, days = 180, limit = 6): Promise<OfferView[]> {
+    const rows = await this.db.all<OfferView>(
+      `SELECT ${OFFER_COLS} ${OFFER_FROM} WHERE o.market = ? AND o.store_id = ? AND o.type = 'code' AND o.publish_status IN ('published', 'removed') AND o.ends_at <= ? AND o.ends_at > ? ORDER BY o.ends_at DESC LIMIT 40`,
+      [this.market, storeId, this.now, this.now - days * 86400],
+    );
+    const seen = new Set<string>();
+    const out: OfferView[] = [];
+    for (const r of rows) {
+      const k = normalize(r.title);
+      if (seen.has(k) || isBannerTitle(r.title)) continue;
+      seen.add(k);
+      out.push(r);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
   async storeCategories(storeId: number): Promise<CategoryView[]> {
     return this.db.all<CategoryView>(`SELECT c.id, c.slug, c.name, c.description_html, c.seo_title, c.seo_description, c.faq_json, c.hidden, c.updated_at, 0 AS active FROM categories c JOIN store_categories sc ON sc.category_id = c.id WHERE sc.store_id = ? AND c.status = 'published' AND c.hidden = 0 ORDER BY c.sort, c.name`, [storeId]);
   }
@@ -263,11 +287,15 @@ export class Repo {
     return this.db.first<CategoryView>(`SELECT id, slug, name, description_html, seo_title, seo_description, faq_json, hidden, updated_at, 0 AS active FROM categories WHERE market = ? AND slug = ? AND status = 'published'`, [this.market, slug]);
   }
 
+  /** Joined stores with a live code first (they earn and answer "X zľavový kód"), then by live offers. */
   async categoryStores(categoryId: number, limit = 24): Promise<StoreView[]> {
     return this.db.all<StoreView>(
       `SELECT ${this.storeCols}, ${this.activeSub} AS active FROM stores s LEFT JOIN brands b ON b.id = s.brand_id JOIN store_categories sc ON sc.store_id = s.id
-       WHERE s.market = ? AND s.status = 'published' AND sc.category_id = ? ORDER BY active DESC, s.priority DESC, s.name LIMIT ?`,
-      [this.now, this.now, this.market, categoryId, limit],
+       WHERE s.market = ? AND s.status = 'published' AND sc.category_id = ?
+       ORDER BY (EXISTS (SELECT 1 FROM campaigns c WHERE c.store_id = s.id AND c.approval_status = 'approved')
+                 AND EXISTS (SELECT 1 FROM offers o2 WHERE o2.store_id = s.id AND o2.type = 'code' AND o2.publish_status = 'published' AND (o2.starts_at IS NULL OR o2.starts_at <= ?) AND (o2.ends_at IS NULL OR o2.ends_at > ?))) DESC,
+                active DESC, s.priority DESC, s.name LIMIT ?`,
+      [this.now, this.now, this.market, categoryId, this.now, this.now, limit],
     );
   }
 

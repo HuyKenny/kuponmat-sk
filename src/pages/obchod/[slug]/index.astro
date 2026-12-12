@@ -22,17 +22,22 @@ if (!store) Astro.response.status = 404;
 
 const data = store
   ? await (async () => {
-      const [offers, cats, related, chain, link, updated] = await Promise.all([
+      const [offers, cats, related, chain, link, updated, checked, older] = await Promise.all([
         s.repo.storeOffers(store.id),
         s.repo.storeCategories(store.id),
         s.repo.relatedStores(store.id, store.kind, 24),
         s.repo.chainForStore(store.id),
         s.repo.storeCampaignLink(store.id, store.preferred_campaign_id),
         s.repo.storeUpdatedAt(store.id),
+        s.repo.storeCheckedAt(store.id),
+        s.repo.olderCodes(store.id),
       ]);
       const pref = new Map([[store.id, store.preferred_campaign_id]]);
       const active = dedupeOffers(offers.active, pref);
-      return { active, upcoming: offers.upcoming, ended: offers.ended, cats, related, chain, link, updated };
+      const endedIds = new Set(offers.ended.map((o) => o.id));
+      // expired codes older than the 14-day 'recently ended' window: shown only while the store has no live code
+      const olderCodes = active.some((o) => o.type === 'code') ? [] : older.filter((o) => !endedIds.has(o.id));
+      return { active, upcoming: offers.upcoming, ended: offers.ended, cats, related, chain, link, updated, checked, olderCodes };
     })()
   : null;
 
@@ -93,6 +98,7 @@ const webPage = store && data
           <div class="km-store-meta">
             <span class="store-count">{t.store.active(data.active.length)}</span>
             {data.updated && <span class="km-store-updated">{t.store.updated(dmy(data.updated))}</span>}
+            {data.checked && s.now - data.checked < 3 * 86_400 && <span class="km-store-updated">{t.store.checked(dmy(data.checked))}</span>}
           </div>
           {data.active.length > 0 && !casino && (
             <ul class="km-store-stats" aria-label="Prehľad ponúk">
@@ -116,7 +122,7 @@ const webPage = store && data
         )}
       </div>
 
-      <h2 class="km-coupon-list-heading">{t.store.listHeading(name, store.kind)}</h2>
+      <h2 class="km-coupon-list-heading">{casino ? t.store.listHeading(name, store.kind) : t.store.listHeadingMonth(name, store.kind, monthYear(s.now))}</h2>
       {data.active.length > 3 && !casino && (nCodes > 0 && nDeals > 0) && (
         <div class="km-filter" role="group" aria-label="Filtrovať ponuky">
           <button type="button" class="km-filter-btn is-active" data-km-filter="all">Všetky ({data.active.length})</button>
@@ -160,6 +166,14 @@ const webPage = store && data
         </section>
       )}
 
+      {data.olderCodes.length > 0 && !casino && (
+        <section class="km-expired-section">
+          <h2>{t.store.olderCodes(name)}</h2>
+          <p class="km-section-sub">{t.store.olderCodesSub(name)}</p>
+          <div class="km-coupon-list">{data.olderCodes.map((o) => <CouponRow offer={o} now={s.now} showStore={false} placement="store_ended" />)}</div>
+        </section>
+      )}
+
       {bfActive && !casino && (
         <section class="km-section km-store-bf">
           <h2>Black Friday {bfYear} v {name}</h2>
@@ -173,10 +187,10 @@ const webPage = store && data
             <h2>Prehľad ponúk {name}</h2>
             <div class="km-offer-table-wrap">
               <table class="km-offer-table">
-                <thead><tr><th scope="col">Ponuka</th><th scope="col">Hodnota</th><th scope="col">Platnosť</th></tr></thead>
+                <thead><tr><th scope="col">Ponuka</th><th scope="col">Typ</th><th scope="col">Hodnota</th><th scope="col">Min. nákup</th><th scope="col">Platnosť</th></tr></thead>
                 <tbody>
                   {data.active.slice(0, 12).map((o) => (
-                    <tr><td>{cleanTitle(o.title)}</td><td>{valueStub(o).big}</td><td>{expiryLabel(o, s.now).text}</td></tr>
+                    <tr><td>{cleanTitle(o.title)}</td><td>{o.type === 'code' ? 'zľavový kód' : o.discount_kind === 'free_shipping' ? 'doprava zadarmo' : 'akcia bez kódu'}</td><td>{valueStub(o).big}</td><td>{o.min_order_minor && o.currency === 'EUR' ? formatEur(o.min_order_minor) : '–'}</td><td>{expiryLabel(o, s.now).text}</td></tr>
                   ))}
                 </tbody>
               </table>

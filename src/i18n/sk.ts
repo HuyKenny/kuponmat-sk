@@ -153,6 +153,10 @@ export const t = {
     listHeading: (name: string, kind: string) => (kind === 'casino' ? `Aktuálne bonusy a free spiny ${name}` : kind === 'eshop' ? `Aktuálne zľavové kódy a kupóny ${name}` : `Aktuálne ponuky a kupóny ${name}`),
     active: (n: number) => `${n} ${plural(n, 'aktívny kupón', 'aktívne kupóny', 'aktívnych kupónov')}`,
     updated: (d: string) => `Aktualizované ${d}`,
+    checked: (d: string) => `Ponuky v affiliate sieti skontrolované ${d}`,
+    listHeadingMonth: (name: string, kind: string, month: string) => (kind === 'eshop' ? `Zľavové kódy, kupóny a zľavy ${name} – ${month}` : `Aktuálne ponuky a kupóny ${name} – ${month}`),
+    olderCodes: (name: string) => `Staršie zľavové kódy ${name} (už neplatia)`,
+    olderCodesSub: (name: string) => `Kódy, ktoré ${name} vydal v posledných mesiacoch. Už neplatia — ukazujú, aké zľavy obchod zvykne dávať. Nový kód pridáme hore, len čo ho obchod zverejní.`,
     empty: 'Pre tento obchod práve nemáme platný kupón.',
     emptyHint: 'Ponuky sledujeme priebežne. Medzitým skúste podobné obchody nižšie alebo celý obchod.',
     howto: 'Ako kód uplatniť:',
@@ -196,6 +200,7 @@ export const t = {
         (f.xmas && !f.bf ? fit(`${base}: vianočné zľavy ${f.year}`) : null) ??
         (f.bf && pct ? fit(`${base}: Black Friday až ${pct} % | ${f.year}`) : null) ??
         (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
+        (f.codes && pct ? fit(`${base} až -${pct} % a kupóny | ${month}`) : null) ??
         (eur && pct ? fit(`${base}: ${eur} € / ${pct} % zľava | ${month}`) : null) ??
         (pct ? fit(`${base}: až ${pct} % zľava | ${month}`) : null) ??
         (eur ? fit(`${base}: ${eur} € zľava | ${month}`) : null) ??

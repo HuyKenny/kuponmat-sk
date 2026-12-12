@@ -21,8 +21,9 @@ describe('store SERP title', () => {
   it('picks the strongest documented hook: value first (the SERP winners lead with it)', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, bf: true })).toBe('Hebe zľavový kód a Black Friday 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, bf: true, bestPct: 40 })).toBe('Hebe zľavový kód: Black Friday až 40 % | 2026');
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3, bestPct: 20 })).toBe('Hebe zľavový kód: až 20 % zľava | november 2026');
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3, bestPct: 20, bestFixed: 15 })).toBe('Hebe zľavový kód: 15 € / 20 % zľava | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3, bestPct: 20 })).toBe('Hebe zľavový kód až -20 % a kupóny | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, bestPct: 20 })).toBe('Hebe zľavový kód: až 20 % zľava | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, bestPct: 20, bestFixed: 15 })).toBe('Hebe zľavový kód: 15 € / 20 % zľava | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestFixed: 10 })).toBe('Hebe zľavový kód: 10 € zľava | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3 })).toBe('Hebe zľavový kód: 3 kódy | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, shipEur: 39 })).toBe('Hebe zľavový kód | doprava zadarmo od 39 €');

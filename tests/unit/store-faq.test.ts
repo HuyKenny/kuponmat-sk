@@ -25,4 +25,8 @@ describe('storeFaq', () => {
   it('ignores expired offers for the validity answer', () => {
     expect(storeFaq(store, [offer({ ends_at: NOW - 100 })], NOW).some((x) => x.q.startsWith('Dokedy'))).toBe(false);
   });
+  it('answers first-purchase and newest-offer questions only from live offers', () => {
+    const q = storeFaq(store, [offer({ title: 'Zľava 10 % za registráciu do newslettera', created_at: NOW - 86400 })], NOW).map((x) => x.q);
+    expect(q).toEqual(expect.arrayContaining(['Má Hebe zľavový kód na prvý nákup alebo za registráciu?', 'Kedy pribudol posledný kupón Hebe?']));
+  });
 });
