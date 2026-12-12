@@ -14,6 +14,7 @@ import { parseFeedDate } from '../src/lib/core/dates';
 import { parseMinOrderEur } from '../src/lib/core/money';
 import { normalize } from '../src/lib/core/text';
 import { openTarget, parseTarget } from './lib/target';
+import { AFFIAL_LINKED } from './lib/affial';
 
 const argv = process.argv.slice(2);
 const target = parseTarget(argv);
@@ -74,7 +75,7 @@ function slovakConditions(note: string, min: number | null): string | null {
 
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
-const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; status: string }>("SELECT id, slug, name, domain, status FROM stores WHERE market = 'sk'");
+const stores = await db.all<{ id: number; slug: string; name: string; domain: string | null; homepage_url: string | null; status: string }>("SELECT id, slug, name, domain, homepage_url, status FROM stores WHERE market = 'sk'");
 const byKey = new Map<string, (typeof stores)[number]>();
 for (const s of stores) { byKey.set(key(s.domain ?? ''), s); byKey.set(key(s.slug), s); }
 const seen = new Set<string>();
@@ -113,11 +114,13 @@ for (const p of picked) {
     "SELECT id, network_id, account_id, tracking_url, web_url FROM campaigns WHERE store_id = ? AND market = 'sk' AND tracking_url IS NOT NULL ORDER BY priority DESC LIMIT 1", [st.id]);
   if (!c?.tracking_url) { console.log('    no campaign link, skipped'); continue; }
   const dedup = `manual:affial-sheet:${st.id}:${p.code.toLowerCase()}`;
+  // only campaigns in our PAP link list track; the rest link to the shop itself (same rule as unlink-ended-affiliate.ts)
+  const linked = AFFIAL_LINKED.includes(st.slug);
   await db.run(
     `INSERT INTO offers (market, store_id, source, network_id, account_id, campaign_id, dedup_key, type, title, conditions, code, discount_kind, discount_value, currency, min_order_minor, ends_at, ends_date_only, source_tz, target_url, affiliate_url, link_status, publish_status, market_status, market_evidence, verify_status, verify_note, search_norm, created_at, updated_at)
-     VALUES ('sk', ?, 'manual', ?, ?, ?, ?, 'code', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Europe/Bratislava', ?, ?, 'affiliate', 'review', 'confirmed', ?, 'unverified', 'Kód z partnerskej tabuľky Affial; nie je overený na e-shope', ?, ?, ?)
+     VALUES ('sk', ?, 'manual', ?, ?, ?, ?, 'code', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Europe/Bratislava', ?, ?, ?, 'review', 'confirmed', ?, 'unverified', 'Kód z partnerskej tabuľky Affial; nie je overený na e-shope', ?, ?, ?)
      ON CONFLICT (dedup_key) DO UPDATE SET conditions = excluded.conditions, ends_at = excluded.ends_at, updated_at = excluded.updated_at`,
-    [st.id, c.network_id, c.account_id, c.id, dedup, title, cond, p.code, kind, val, eur ? 'EUR' : null, min, ends?.ts ?? null, ends ? 1 : 0, c.web_url, c.tracking_url, JSON.stringify(['kód pre slovenskú kampaň z tabuľky Affial']), normalize(`${title} ${p.code} ${st.slug}`), now, now],
+    [st.id, c.network_id, c.account_id, c.id, dedup, title, cond, p.code, kind, val, eur ? 'EUR' : null, min, ends?.ts ?? null, ends ? 1 : 0, st.homepage_url ?? c.web_url, linked ? c.tracking_url : null, linked ? 'affiliate' : 'non_affiliate_intentional', JSON.stringify(['kód pre slovenskú kampaň z tabuľky Affial']), normalize(`${title} ${p.code} ${st.slug}`), now, now],
   );
   const o = await db.first<{ id: number }>('SELECT id FROM offers WHERE dedup_key = ?', [dedup]);
   if (o) console.log('   ', (await decideOffer(db, o.id, 'publish', true, { actor: 'import-affial-sheet', market: 'sk', now })).ok ? 'published' : 'NOT published');

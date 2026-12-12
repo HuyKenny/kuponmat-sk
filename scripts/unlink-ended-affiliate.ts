@@ -7,12 +7,13 @@
  *   tsx scripts/unlink-ended-affiliate.ts --target production [--apply]
  */
 import { openTarget, parseTarget } from './lib/target';
+import { AFFIAL_LINKED } from './lib/affial';
 
 const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
-const KEEP = ['vimax', 'breastextra', 'kloubus'];
+const KEEP = AFFIAL_LINKED;
 const db = openTarget(target);
 const now = Math.floor(Date.now() / 1000);
 const where = `link_status = 'affiliate' AND publish_status IN ('published', 'review') AND target_url IS NOT NULL
