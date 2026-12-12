@@ -8,7 +8,7 @@ import { formatEur } from '../../lib/core/money';
 const s = site();
 const products = await s.repo.productHub();
 ---
-<Base title={`${t.products.h1}${t.seo.suffix}`} description={t.products.intro} noindex={products.length < 3} pageType="products">
+<Base title={`Akcie tento týždeň: ceny z letákov Lidl, Kaufland, Billa, COOP`} description={`${products.length} produktov v akcii tento týždeň: maslo, mäso, káva, pivo a ďalšie. Najnižšie ceny z letákov slovenských reťazcov porovnané na jednom mieste.`} noindex={products.length < 3} pageType="products">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.products.title, '']]} />
     <div class="km-letak-obchod-header"><h1>{t.products.h1}</h1><p class="km-store-intro">{t.products.intro}</p></div>

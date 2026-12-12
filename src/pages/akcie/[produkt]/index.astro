@@ -12,12 +12,18 @@ const slug = Astro.params.produkt ?? '';
 const deals = /^[a-z0-9-]{1,90}$/.test(slug) ? await s.repo.productDeals(slug) : [];
 if (!deals.length) Astro.response.status = 404;
 const name = deals[0]?.product_name ?? '';
+// "maslo akcia", "najlacnejšie maslo", "maslo v akcii tento týždeň": the answer (cheapest chain + price) goes into title, description and the first line
+const chains = [...new Set(deals.map((d) => d.chain_name))];
+const best = deals[0];
+const fitT = (x: string) => (x.length <= 62 ? x : null);
+const title = best ? (fitT(`${name} v akcii tento týždeň: od ${formatEur(best.price_minor)} (${chains.slice(0, 3).join(', ')})`) ?? fitT(`${name} v akcii tento týždeň: od ${formatEur(best.price_minor)}`) ?? `${name} v akcii`) : '';
+const desc = best ? `Najlacnejšie ${name.toLowerCase()} tento týždeň: ${best.chain_name} za ${formatEur(best.price_minor)}${best.unit ? ` (${best.unit})` : ''}. Porovnanie ${deals.length} ${deals.length === 1 ? 'ceny' : 'cien'} z letákov ${chains.join(', ')} s platnosťou.` : '';
 ---
 {!deals.length ? <NotFound /> : (
-<Base title={`${t.products.product(name)}${t.seo.suffix}`} description={`${name}: ${deals.length} aktuálnych cien z letákov, najlacnejšie ${formatEur(deals[0]!.price_minor)}.`} noindex={deals.length < 3} pageType="products">
+<Base title={title} description={desc.slice(0, 158)} noindex={deals.length < 3} pageType="products">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.products.title, '/akcie/'], [name, '']]} />
-    <div class="km-letak-obchod-header"><h1>{t.products.product(name)}</h1><p class="km-store-intro">{t.products.intro}</p></div>
+    <div class="km-letak-obchod-header"><h1>{t.products.product(name)}</h1><p class="km-store-intro"><strong>Najlacnejšie tento týždeň: {best!.chain_name} za {formatEur(best!.price_minor)}{best!.unit ? ` (${best!.unit})` : ''}</strong>, platí {ymdToSk(best!.valid_from)} – {ymdToSk(best!.valid_to)}.{chains.length > 1 ? ` Porovnávame ${chains.length} reťazce: ${chains.join(', ')}.` : ''}</p><p class="km-store-intro">{t.products.intro}</p></div>
     <div class="km-akce-tabulka-wrap km-table-wrap">
       <table class="km-akce-tabulka km-table">
         <thead><tr><th scope="col">{t.products.table.chain}</th><th scope="col">{t.products.table.price}</th><th scope="col">{t.products.table.old}</th><th scope="col">{t.products.table.unit}</th><th scope="col">{t.products.table.validity}</th></tr></thead>

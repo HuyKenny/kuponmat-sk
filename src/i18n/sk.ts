@@ -303,7 +303,7 @@ export const t = {
   products: {
     title: 'Akcie podľa produktu',
     h1: 'Akcie v letákoch podľa produktu',
-    intro: 'Ceny z aktuálnych letákov slovenských reťazcov. Údaje prepisujeme z letákov ručne — pred nákupom si ich overte v obchode.',
+    intro: 'Ceny z aktuálnych letákov slovenských reťazcov (Lidl, Kaufland, Billa, COOP Jednota, Terno) porovnané na jednom mieste. Ceny čítame priamo z textu letákov; platia v uvedenom termíne a do vypredania zásob.',
     product: (name: string) => `${name} v akcii`,
     table: { chain: 'Reťazec', price: 'Cena', old: 'Pôvodne', unit: 'Balenie', validity: 'Platnosť' },
     empty: 'Momentálne nemáme žiadnu akciu z letákov.',
