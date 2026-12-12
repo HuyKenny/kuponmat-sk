@@ -33,7 +33,8 @@ const span = !flyer ? '' : flyer.end_derived ? `od ${dm(flyer.valid_from)} ${yF}
 const nPages = (n: number) => `${n} ${plural(n, 'strana', 'strany', 'strán')}`;
 const fit = (x: string) => (x.length <= 65 ? x : null);
 const pageTitle = flyer ? (fit(`${flyer.chain_name} leták${variantLabel} ${span} – ${nPages(pages.length)}`) ?? fit(`${flyer.chain_name} leták${variantLabel} ${span}`) ?? `${flyer.chain_name} leták ${span}`) : '';
-const deals = flyer && state !== 'expired' ? await s.repo.flyerDeals(flyer.id, flyer.chain_id, flyer.valid_from, flyer.valid_to, 30) : [];
+const twin = siblings.some((f) => f.valid_from === flyer?.valid_from && f.valid_to === flyer?.valid_to);
+const deals = flyer && state !== 'expired' ? await s.repo.flyerDeals(flyer.id, flyer.chain_id, flyer.valid_from, flyer.valid_to, 30, !twin) : [];
 const pageDesc = flyer ? `${flyer.chain_name} leták${variantLabel} ${flyer.end_derived ? `platný od ${dm(flyer.valid_from)} ${yF}` : `platný ${span}`}: ${nPages(pages.length)} online${deals.length >= 3 ? `, v akcii napr. ${deals.slice(0, 2).map((d) => `${d.product_name.toLowerCase()} za ${formatEur(d.price_minor)}`).join(', ')}` : ' na prelistovanie'}.` : '';
 const faq = !flyer ? [] : [
   { q: `Dokedy platí leták ${flyer.chain_name}${variantLabel}?`, a: flyer.end_derived ? `Leták platí od ${dm(flyer.valid_from)} ${yF}; koniec platnosti reťazec neuviedol, zvyčajne ho nahradí ďalší leták.` : `Leták platí od ${dm(flyer.valid_from)} ${yF} do ${dm(flyer.valid_to)} ${yT} (${days} ${plural(days, 'deň', 'dni', 'dní')}). Akciové ceny platia do vypredania zásob.` },

@@ -415,13 +415,14 @@ export class Repo {
     );
   }
 
-  /** Product deals of one flyer: rows tied to it, or (older loaders without flyer_id) the chain's deals inside its validity. */
-  async flyerDeals(flyerId: number, chainId: number, from: string, to: string, limit = 30) {
+  /** Product deals of one flyer: rows tied to it, or (loaders without flyer_id) the chain's deals with exactly the flyer's dates —
+   *  only when `byDates` (the page passes false when another flyer of the chain has the same dates: we could not tell which one). */
+  async flyerDeals(flyerId: number, chainId: number, from: string, to: string, limit = 30, byDates = true) {
     return this.db.all<{ product_slug: string; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string }>(
       `SELECT product_slug, product_name, price_minor, old_price_minor, unit, valid_from, valid_to FROM product_deals
-       WHERE market = ? AND status = 'published' AND (flyer_id = ? OR (flyer_id IS NULL AND chain_id = ? AND valid_from >= ? AND valid_to <= ?))
+       WHERE market = ? AND status = 'published' AND (flyer_id = ? OR (? = 1 AND flyer_id IS NULL AND chain_id = ? AND valid_from = ? AND valid_to = ?))
        ORDER BY CASE WHEN old_price_minor > price_minor THEN 1.0 * price_minor / old_price_minor ELSE 1 END, product_name LIMIT ?`,
-      [this.market, flyerId, chainId, from, to, limit],
+      [this.market, flyerId, byDates ? 1 : 0, chainId, from, to, limit],
     );
   }
 
