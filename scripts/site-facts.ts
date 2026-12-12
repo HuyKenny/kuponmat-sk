@@ -4,6 +4,8 @@
  * Polite: robots.txt respected, 1 page per shop, ≥ 1 s between requests, no redirect to private hosts, no bot-wall bypassing.
  *   tsx scripts/site-facts.ts --target production            dry run (prints the sentences found)
  *   tsx scripts/site-facts.ts --target production --apply    insert as review
+ *   … --joined-no-code   instead: joined stores (approved campaign) without a live code, homepage only, looking just for a public
+ *                        sign-up discount ("10 % zľava za odber newslettera / registráciu / na prvý nákup") → deal `…:signup`
  *   … --publish   additionally publish the site-facts offers (editor decision: every shop gets ≥ 1 real offer); shops without an
  *                 approved campaign get a plain, non-affiliate link (link_status = non_affiliate_intentional)
  */
@@ -16,6 +18,7 @@ const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 const publish = argv.includes('--publish');
+const joinedNoCode = argv.includes('--joined-no-code');
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
 const UA = 'Mozilla/5.0 (compatible; KuponmatSK-facts/1.0; +https://kuponmat.sk/)';
 
@@ -55,7 +58,7 @@ async function robotsAllows(origin: string): Promise<boolean> {
 
 const text = (html: string) => html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&euro;/g, '€').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
-type Fact = { kind: 'shipping' | 'percent'; sentence: string; value: number; upTo?: boolean };
+type Fact = { kind: 'shipping' | 'percent' | 'signup'; sentence: string; value: number; upTo?: boolean; why?: string };
 function facts(t: string): Fact[] {
   const out: Fact[] = [];
   const ship = /(doprava|dopravné|poštovné|doručenie)[^.!?|]{0,30}?(zadarmo|zdarma|bezplatn\w+)[^.!?|]{0,25}?(od|nad|pri nákupe nad|pri objednávke nad)\s+(\d{1,4}(?:[.,]\d{1,2})?)\s*(€|eur)/i.exec(t) ?? /(zadarmo|zdarma)[^.!?|]{0,40}?(od|nad)\s+(\d{1,4}(?:[.,]\d{1,2})?)\s*(€|eur)/i.exec(t);
@@ -69,6 +72,14 @@ function facts(t: string): Fact[] {
   if (pct && /až|do/i.test(pct[2] ?? '')) {
     const v = Number(pct[3]);
     if (v >= 10 && v <= 80) out.push({ kind: 'percent', sentence: pct[0].trim(), value: v, upTo: /až|do/i.test(pct[2] ?? '') });
+  }
+  // public sign-up discount: a percentage tied to newsletter / registration / first order in one sentence
+  const SIGN = /(newslett\w*|odber\w* noviniek|registráci\w*|registrova\w*|prv(?:ý|ú|ého|ej|om)\s+(?:nákup\w*|objednáv\w*))/i;
+  const su = new RegExp(`[^.!?|]{0,60}?(\\d{1,2})\\s?%[^.!?|]{0,60}?${SIGN.source}|${SIGN.source}[^.!?|]{0,60}?(\\d{1,2})\\s?%`, 'i').exec(t);
+  if (su) {
+    const v = Number(su[1] ?? su[4]);
+    const w = (su[2] ?? su[3] ?? '').toLowerCase();
+    if (v >= 3 && v <= 50) out.push({ kind: 'signup', sentence: su[0].trim(), value: v, why: /newslett|odber/.test(w) ? 'za odber newslettera' : /registr/.test(w) ? 'za registráciu' : 'na prvý nákup' });
   }
   return out;
 }
@@ -100,6 +111,18 @@ const stores = await db.all<{ id: number; name: string; homepage_url: string | n
    GROUP BY s.id HAVING offers < 1 ORDER BY s.name`,
   [now],
 );
+if (joinedNoCode) {
+  stores.length = 0;
+  stores.push(...(await db.all<(typeof stores)[number]>(
+    `SELECT s.id, s.name, s.homepage_url, c.id AS cid, c.tracking_url, c.deeplink_template,
+       (SELECT COUNT(*) FROM offers o WHERE o.store_id = s.id AND o.market = 'sk' AND o.publish_status = 'published' AND o.type = 'code' AND (o.ends_at IS NULL OR o.ends_at > ?)) AS offers
+     FROM stores s JOIN campaigns c ON c.store_id = s.id AND c.approval_status = 'approved' AND c.coupon_allowed != 'no' AND (c.tracking_url IS NOT NULL OR c.deeplink_template IS NOT NULL)
+     WHERE s.market = 'sk' AND s.status = 'published' AND s.kind = 'eshop' AND s.homepage_url IS NOT NULL AND s.restricted_reason IS NULL
+       AND NOT EXISTS (SELECT 1 FROM offers x WHERE x.dedup_key = 'manual:site-facts:' || s.id || ':signup')
+     GROUP BY s.id HAVING offers < 1 ORDER BY s.name`,
+    [now],
+  )));
+}
 console.log(`${stores.length} published stores without a live offer`);
 let found = 0;
 const stmts: Array<{ sql: string; params: Array<string | number | null> }> = [];
@@ -122,7 +145,8 @@ for (const s of stores) {
   }
   let fs = facts(text(html));
   let saleUrl: string | null = null;
-  if (!fs.length) {
+  if (joinedNoCode) fs = fs.filter((f) => f.kind === 'signup');
+  if (!fs.length && !joinedNoCode) {
     const links = anchors(html, s.homepage_url!);
     // 2nd chance: the shop's own shipping / payment page often states the free-shipping threshold
     for (const l of links.filter((l) => SHIP_PAGE.test(l.url) || SHIP_PAGE.test(l.label)).slice(0, 2)) {
@@ -159,14 +183,14 @@ for (const s of stores) {
   const linkStatus = aff ? 'affiliate' : 'non_affiliate_intentional';
   for (const f of fs) {
     if (stmts.some((x) => x.params[0] === s.id)) break; // one offer per shop is enough; shipping facts come first
-    const title = f.kind === 'shipping' ? `Doprava zadarmo pri nákupe od ${String(f.value).replace('.', ',')} €` : `${f.upTo ? 'Zľavy až ' : 'Zľavy '}${f.value} % na vybraný tovar`;
+    const title = f.kind === 'shipping' ? `Doprava zadarmo pri nákupe od ${String(f.value).replace('.', ',')} €` : f.kind === 'signup' ? `Zľava ${f.value} % ${f.why}` : `${f.upTo ? 'Zľavy až ' : 'Zľavy '}${f.value} % na vybraný tovar`;
     const description = `Podľa webu obchodu: „${f.sentence.slice(0, 160)}“. Podmienky overte priamo u obchodu.`;
     found++;
     console.log(`+ ${s.name}: ${title}  ←  "${f.sentence.slice(0, 120)}"`);
     stmts.push({
       sql: `INSERT INTO offers (market, store_id, source, campaign_id, dedup_key, type, title, description, discount_kind, discount_value, currency, min_order_minor, target_url, affiliate_url, link_status, publish_status, market_status, market_evidence, verify_status, verify_note, search_norm, created_at, updated_at)
             VALUES ('sk', ?, 'manual', ?, ?, 'deal', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'review', 'confirmed', ?, 'unverified', 'Údaj zo stránky obchodu, čaká na kontrolu editora', ?, ?, ?) ON CONFLICT (dedup_key) DO NOTHING`,
-      params: [s.id, s.cid, `manual:site-facts:${s.id}:${f.kind}`, title, description, f.kind === 'shipping' ? 'free_shipping' : 'percent', f.kind === 'percent' ? f.value * 100 : null, f.kind === 'shipping' ? 'EUR' : null, f.kind === 'shipping' ? Math.round(f.value * 100) : null, s.homepage_url, aff, linkStatus, JSON.stringify(['site-facts: .sk web obchodu, text v slovenčine']), normalize(`${title} ${s.name}`), now, now],
+      params: [s.id, s.cid, `manual:site-facts:${s.id}:${f.kind}`, title, description, f.kind === 'shipping' ? 'free_shipping' : 'percent', f.kind !== 'shipping' ? f.value * 100 : null, f.kind === 'shipping' ? 'EUR' : null, f.kind === 'shipping' ? Math.round(f.value * 100) : null, s.homepage_url, aff, linkStatus, JSON.stringify(['site-facts: .sk web obchodu, text v slovenčine']), normalize(`${title} ${s.name}`), now, now],
     });
   }
 }
@@ -175,7 +199,7 @@ if (apply && stmts.length) {
   await db.run("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = ? WHERE market = 'sk' AND key = 'data_version'", [now]);
 }
 if (apply && publish) {
-  const pend = await db.all<{ id: number }>("SELECT id FROM offers WHERE market = 'sk' AND dedup_key LIKE 'manual:site-facts:%' AND publish_status = 'review'");
+  const pend = await db.all<{ id: number }>(`SELECT id FROM offers WHERE market = 'sk' AND dedup_key LIKE ${joinedNoCode ? "'manual:site-facts:%:signup'" : "'manual:site-facts:%'"} AND publish_status = 'review'`);
   let okN = 0;
   for (const o of pend) if ((await decideOffer(db, o.id, 'publish', true, { actor: 'site-facts', market: 'sk', now })).ok) okN++;
   console.log(`published ${okN}/${pend.length} site-facts offers`);
