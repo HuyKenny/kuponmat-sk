@@ -1,0 +1,59 @@
+---
+/** After-Christmas hub ("povianočné zľavy", "povianočný výpredaj", "novoročné zľavy"; GSC 12/2026 already shows these queries on
+ * /vianocne-zlavy/). Live offers whose own titles mention a sale / outlet / New Year, plus the shops' sale sections. Only real offers;
+ * noindex until >= 5 shops have one, so the page can be crawled before the peak (26. 12. – January) without being thin. */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import CouponRow from '../../components/CouponRow.astro';
+import { site } from '../../lib/server/site';
+import { partsInTz } from '../../lib/core/dates';
+import { cleanTitle } from '../../lib/core/offer-view';
+
+const s = site();
+const p = partsInTz(s.now * 1000, 'Europe/Bratislava');
+const year = p.y;
+const SALE = "(o.title LIKE 'Akciová sekcia%' OR o.search_norm LIKE '%vypredaj%' OR o.search_norm LIKE '%outlet%' OR o.search_norm LIKE '%povianoc%' OR o.search_norm LIKE '%novoroc%' OR o.search_norm LIKE '%sale%') AND s.kind != 'casino'";
+const rows = await s.repo.offers(SALE, [], 300);
+const featured = rows.filter((o) => !o.title.startsWith('Akciová sekcia')).slice(0, 24);
+const byStore = new Map<number, { store: string; slug: string; title: string }>();
+for (const o of rows) if (!byStore.has(o.store_id)) byStore.set(o.store_id, { store: o.store_name, slug: o.store_slug, title: cleanTitle(o.title) });
+const list = [...byStore.values()].sort((a, b) => a.store.localeCompare(b.store, 'sk'));
+const codes = (await s.repo.offers("o.type = 'code' AND s.kind != 'casino'", [], 30)).slice(0, 12);
+const faq = [
+  { q: 'Kedy začínajú povianočné zľavy?', a: 'Väčšina e-shopov spúšťa povianočné výpredaje medzi 26. decembrom a začiatkom januára a zimné výpredaje často trvajú celý január. Presný termín určuje každý obchod, preto tu uvádzame len akcie, ktoré obchody zverejnili.' },
+  { q: 'Platí zľavový kód aj na tovar vo výpredaji?', a: 'Často nie. Obchody zvyknú kódy na už zľavnený tovar vylúčiť. Podmienky nájdete pri ponuke alebo v košíku.' },
+  { q: 'Môžem vo výpredaji vrátiť nepotrebný darček?', a: 'Pri nákupe cez internet máte spravidla 14 dní na odstúpenie od zmluvy, niektoré obchody lehotu po Vianociach predlžujú. Pravidlá vrátenia si overte v obchodných podmienkach konkrétneho e-shopu.' },
+];
+---
+<Base title={`Povianočné zľavy a výpredaje ${year}: e-shopy, kódy a akcie`} description={`Povianočné zľavy ${year}: ${list.length ? `výpredaje a akcie ${list.slice(0, 5).map((x) => x.store).join(', ')} a ďalších e-shopov` : 'výpredaje a akcie slovenských e-shopov'}. Odkazy na výpredajové sekcie a aktuálne kupóny.`} noindex={list.length < 5} pageType="sale">
+  <main><div class="km-container">
+    <Breadcrumbs site={s.siteUrl} items={[[`Povianočné zľavy ${year}`, '']]} />
+    <div class="km-store-header"><div class="km-store-header-info"><h1>Povianočné zľavy a výpredaje {year}</h1><p class="km-store-intro">Výpredaje, outlety a novoročné akcie slovenských e-shopov na jednom mieste. Uvádzame len ponuky, ktoré obchody samy zverejnili; platnosť a podmienky si overte pri objednávke.</p></div></div>
+    {featured.length > 0 && (
+      <section class="km-section">
+        <h2>Aktuálne výpredaje a akcie</h2>
+        <div class="km-coupon-list">{featured.map((o) => <CouponRow offer={o} now={s.now} placement="after_xmas_hub" />)}</div>
+      </section>
+    )}
+    {list.length > 0 && (
+      <section class="km-section">
+        <h2>E-shopy s výpredajom</h2>
+        <div class="km-akce-tabulka-wrap km-table-wrap">
+          <table class="km-akce-tabulka km-table">
+            <thead><tr><th scope="col">Obchod</th><th scope="col">Ponuka</th></tr></thead>
+            <tbody>{list.map((r) => <tr><td><a href={`/obchod/${r.slug}/`}>Výpredaj {r.store}</a></td><td>{r.title}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+    )}
+    {codes.length > 0 && (
+      <section class="km-section">
+        <h2>Zľavové kódy, ktoré platia aj po Vianociach</h2>
+        <div class="km-coupon-list">{codes.map((o) => <CouponRow offer={o} now={s.now} placement="after_xmas_hub_codes" />)}</div>
+      </section>
+    )}
+    <p class="km-store-intro">Pozrite aj <a href="/vypredaj/">všetky výpredaje</a>, <a href="/vianocne-zlavy/">vianočné zľavy</a>, <a href="/letaky/">akciové letáky</a> a <a href="/doprava-zadarmo/">dopravu zadarmo</a>.</p>
+    <section class="km-store-faq"><h2>Časté otázky o povianočných zľavách</h2><Faq items={faq} /></section>
+  </div></main>
+</Base>
