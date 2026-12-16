@@ -5,5 +5,5 @@
  */
 export const SISTER_CATEGORY: Record<string, string> = {
   'kvety-a-darceky':
-    '<p>Hľadáte namiesto vecného darčeka skôr zážitok, napríklad wellness pre dvoch, let balónom alebo degustáciu? Zážitkové darčeky od Zľavomatu a Adropu prehľadne porovnáva náš sesterský web <a href="https://kuzelnemiesta.sk/zazitkove-darceky/">Kúzelné miesta</a>.</p>',
+    '<p>Hľadáte namiesto vecného darčeka skôr zážitok, napríklad wellness pre dvoch, let balónom alebo degustáciu? Zážitkové darčeky od Zľavomatu a Adropu prehľadne porovnáva náš sesterský web <a href="https://kuzelnemiesta.sk/zazitkove-darceky/" rel="nofollow">Kúzelné miesta</a>.</p>',
 };
