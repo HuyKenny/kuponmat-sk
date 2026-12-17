@@ -5,7 +5,7 @@
 import { plural } from '../lib/core/text';
 
 /** Facts behind a store's SERP snippet — every value comes from live offers or the store record. */
-export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; xmas?: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null }
+export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; xmas?: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null; checked?: string | null }
 
 export const t = {
   lang: 'sk',
@@ -202,9 +202,13 @@ export const t = {
         (f.bf ? fit(`${base} a Black Friday ${f.year}`) : null) ??
         (f.codes && pct ? fit(`${base} až -${pct} % a kupóny | ${month}`) : null) ??
         (eur && pct ? fit(`${base}: ${eur} € / ${pct} % zľava | ${month}`) : null) ??
+        // "X kupón" is a third of the store queries (GSC 11–12/2026): keep "kupóny" in the title whenever it fits
+        (pct ? fit(`${base} a kupóny: až ${pct} % | ${month}`) : null) ??
         (pct ? fit(`${base}: až ${pct} % zľava | ${month}`) : null) ??
+        (eur ? fit(`${base} a kupóny: ${eur} € zľava | ${month}`) : null) ??
         (eur ? fit(`${base}: ${eur} € zľava | ${month}`) : null) ??
         (f.codes >= 2 ? fit(`${base}: ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')} | ${month}`) : null) ??
+        (f.shipEur ? fit(`${base} a kupóny | doprava zadarmo od ${f.shipEur} €`) : null) ??
         (f.shipEur ? fit(`${base} | doprava zadarmo od ${f.shipEur} €`) : null) ??
         (f.n >= 3 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
         fit(`${base} a kupóny | ${month}`) ??
@@ -215,10 +219,12 @@ export const t = {
     /** SERP description: opens with the best live offer (concrete beats boilerplate), then count + domain; date only when fresh. */
     serpDesc: (name: string, f: SerpFacts) => {
       const who = f.domain && !name.toLowerCase().includes(f.domain.toLowerCase()) ? `${name} (${f.domain})` : name; // domain spelling = real query ("jysk.sk")
-      const date = f.updated ? ` Aktualizované ${f.updated}.` : '';
+      // freshness: a new offer date, else the daily network check of a joined store (both true; neither claims the code was tested)
+      const date = f.updated ? ` Aktualizované ${f.updated}.` : f.checked ? ` Skontrolované ${f.checked}.` : '';
       if (f.n === 0) return `Zľavové kódy a akcie pre ${who} sledujeme denne: kupóny, doprava zadarmo a výpredaj. Kým obchod vydá nový kód, pozrite podobné obchody so zľavou.`.slice(0, 158);
       const top = f.topTitle ? `${f.topTitle.replace(/[.\s]+$/, '')}. ` : '';
-      const count = `${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')} pre ${who}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'zľavový kód', 'zľavové kódy', 'zľavových kódov')}` : ''}.`;
+      // the query words ("zľavové kódy", "kupóny") open the second sentence — Google bolds them in the snippet
+      const count = `Zľavové kódy a kupóny ${who}: ${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')}` : ''}.`;
       // a snippet under ~100 chars wastes the SERP line: pad with a neutral tail (no claims) when there is room
       const tails = [' Kupóny, akcie a doprava zadarmo na jednom mieste; platnosť a podmienky určuje obchod.', ' Platnosť a podmienky určuje obchod.'];
       const pad = (x: string) => (x.length >= 100 ? x : tails.map((tl) => x + tl).find((y) => y.length <= 158 && y.length >= 100) ?? x);

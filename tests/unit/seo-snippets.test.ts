@@ -22,11 +22,11 @@ describe('store SERP title', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, bf: true })).toBe('Hebe zľavový kód a Black Friday 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, bf: true, bestPct: 40 })).toBe('Hebe zľavový kód: Black Friday až 40 % | 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3, bestPct: 20 })).toBe('Hebe zľavový kód až -20 % a kupóny | november 2026');
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, bestPct: 20 })).toBe('Hebe zľavový kód: až 20 % zľava | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, bestPct: 20 })).toBe('Hebe zľavový kód a kupóny: až 20 % | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, bestPct: 20, bestFixed: 15 })).toBe('Hebe zľavový kód: 15 € / 20 % zľava | november 2026');
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestFixed: 10 })).toBe('Hebe zľavový kód: 10 € zľava | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, bestFixed: 10 })).toBe('Hebe zľavový kód a kupóny: 10 € zľava | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3 })).toBe('Hebe zľavový kód: 3 kódy | november 2026');
-    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, shipEur: 39 })).toBe('Hebe zľavový kód | doprava zadarmo od 39 €');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, shipEur: 39 })).toBe('Hebe zľavový kód a kupóny | doprava zadarmo od 39 €');
     expect(t.store.serpTitle('Hebe', m, base)).toBe('Hebe zľavový kód a kupóny | november 2026');
   });
   it('Christmas hook after Black Friday', () => {
@@ -44,15 +44,22 @@ describe('store SERP title', () => {
 describe('store SERP description', () => {
   it('opens with the best offer and uses correct Slovak plurals', () => {
     const d = t.store.serpDesc('Lentiamo', { ...base, n: 2, topTitle: 'Doprava zadarmo pri nákupe od 60 €', domain: 'lentiamo.sk', updated: '7. 11. 2026' });
-    expect(d).toBe('Doprava zadarmo pri nákupe od 60 €. 2 aktuálne ponuky pre Lentiamo (lentiamo.sk). Aktualizované 7. 11. 2026.');
+    expect(d).toBe('Doprava zadarmo pri nákupe od 60 €. Zľavové kódy a kupóny Lentiamo (lentiamo.sk): 2 aktuálne ponuky. Aktualizované 7. 11. 2026.');
     expect(t.store.serpDesc('X', { ...base, n: 1 })).toContain('1 aktuálna ponuka');
-    expect(t.store.serpDesc('X', { ...base, n: 5, codes: 2 })).toContain('5 aktuálnych ponúk pre X, z toho 2 zľavové kódy');
+    expect(t.store.serpDesc('X', { ...base, n: 5, codes: 2 })).toContain('Zľavové kódy a kupóny X: 5 aktuálnych ponúk, z toho 2 kódy');
   });
   it('pads very short descriptions to at least 100 characters without claims', () => {
     const d = t.store.serpDesc('Pilulka', { ...base, n: 3 });
     expect(d.length).toBeGreaterThanOrEqual(100);
     expect(d.length).toBeLessThanOrEqual(158);
-    expect(d.startsWith('3 aktuálne ponuky pre Pilulka.')).toBe(true);
+    expect(d.startsWith('Zľavové kódy a kupóny Pilulka: 3 aktuálne ponuky.')).toBe(true);
+  });
+  it('falls back to the daily network check date when no offer is new', () => {
+    expect(t.store.serpDesc('Sizeer', { ...base, n: 1, topTitle: 'Doprava zadarmo pri nákupe od 80 €', domain: 'sizeer.sk', checked: '17. 12. 2026' })).toContain('Skontrolované 17. 12. 2026.');
+    expect(t.store.serpDesc('Sizeer', { ...base, n: 1, updated: '16. 12. 2026', checked: '17. 12. 2026' })).toContain('Aktualizované 16. 12. 2026.');
+  });
+  it('a name too long for "a kupóny" keeps the shorter value hook', () => {
+    expect(t.store.serpTitle('Najlacnejšie knihy', 'november 2026', { ...base, n: 1, bestPct: 20 })).toBe('Najlacnejšie knihy zľavový kód: až 20 % zľava | november 2026');
   });
   it('never exceeds 158 characters', () => {
     const d = t.store.serpDesc('Obchod', { ...base, n: 12, codes: 4, topTitle: 'A'.repeat(140), domain: 'obchod.sk', updated: '7. 11. 2026' });
