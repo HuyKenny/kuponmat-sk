@@ -7,7 +7,7 @@
  *   not found any more      → publish_status = 'hidden' (page was readable, the fact is gone)
  *   page not readable       → left alone, listed in the report (bot wall, robots.txt, timeout)
  * Same politeness as site-facts.ts: robots.txt, ≥ 1 s between requests, no bot-wall bypassing.
- *   tsx scripts/recheck-site-facts.ts --target production [--apply] [--only slug,slug] [--report file.md]
+ *   tsx scripts/recheck-site-facts.ts --target production [--apply] [--only slug,slug] [--except slug,slug] [--report file.md]
  */
 import { writeFileSync } from 'node:fs';
 import { normalize } from '../src/lib/core/text';
@@ -18,6 +18,7 @@ const argv = process.argv.slice(2);
 const target = parseTarget(argv);
 const apply = argv.includes('--apply');
 const only = argv.includes('--only') ? new Set(argv[argv.indexOf('--only') + 1]!.split(',')) : null;
+const except = argv.includes('--except') ? new Set(argv[argv.indexOf('--except') + 1]!.split(',')) : new Set<string>();
 const reportPath = argv.includes('--report') ? argv[argv.indexOf('--report') + 1] : null;
 if (apply && target === 'production' && process.env.KSK_PRODUCTION_APPROVED !== 'yes') throw new Error('production needs KSK_PRODUCTION_APPROVED=yes');
 
@@ -33,7 +34,7 @@ const rows = (await db.all<Row>(
    FROM offers o JOIN stores s ON s.id = o.store_id
    WHERE o.market = 'sk' AND o.publish_status = 'published' AND o.dedup_key LIKE 'manual:site-facts:%' AND s.homepage_url IS NOT NULL
    ORDER BY s.id, o.id`,
-)).filter((r) => !only || only.has(r.slug));
+)).filter((r) => (!only || only.has(r.slug)) && !except.has(r.slug));
 
 const sleep = () => new Promise((r) => setTimeout(r, 1000));
 const pageCache = new Map<string, string | null>();
@@ -53,6 +54,13 @@ async function allowed(url: string): Promise<boolean> {
 
 const titleOf = (f: Fact) =>
   f.kind === 'shipping' ? `Doprava zadarmo pri nákupe od ${String(f.value).replace('.', ',')} €` : f.kind === 'signup' ? `Zľava ${f.value} % ${f.why}` : `${f.upTo ? 'Zľavy až ' : 'Zľavy '}${f.value} % na vybraný tovar`;
+function stillStated(texts: string[], kind: string, v: number): boolean {
+  if (!v) return false;
+  const num = String(v).replace('.', '[.,]');
+  const re = kind === 'shipping' ? new RegExp(`(?<![\\d.,])${num}(?:[.,]0{1,2})?\\s?(€|eur)`, 'i') : new RegExp(`(až|do)\\s*-?${num}\\s?%`, 'i');
+  const ctx = kind === 'shipping' ? /doprav|zadarmo|zdarma|poštovn/i : kind === 'signup' ? /newslett|registr|prv/i : /zľav|zlav|výpredaj|vypredaj/i;
+  return texts.some((t) => re.test(t) && ctx.test(t));
+}
 const oldValue = (r: Row, kind: string) => (kind === 'shipping' ? (r.min_order_minor ?? 0) / 100 : (r.discount_value ?? 0) / 100);
 
 const same: string[] = [];
@@ -71,7 +79,7 @@ for (const r of rows) {
     home = null;
   }
   // a JS-only shell has almost no text: absence of the fact there proves nothing
-  if (!home || text(home).length < 400) {
+  if (!home || text(home).length < 1500) {
     unreadable.push(label);
     continue;
   }
@@ -86,14 +94,24 @@ for (const r of rows) {
     }
     continue;
   }
-  let f = facts(text(home)).find((x) => x.kind === kind);
-  if (!f && kind === 'shipping') {
+  const texts = [text(home)];
+  let f = facts(texts[0]!).find((x) => x.kind === kind);
+  if (kind === 'shipping') {
     // the threshold often lives on the shop's shipping page — same 2nd chance as site-facts.ts
     for (const l of anchors(home, r.homepage_url!).filter((l) => SHIP_PAGE.test(l.url) || SHIP_PAGE.test(l.label)).slice(0, 2)) {
+      if (f && stillStated(texts, kind, oldValue(r, kind))) break;
       const ph = await page(l.url);
-      f = ph ? facts(text(ph)).find((x) => x.kind === kind) : undefined;
-      if (f) break;
+      if (!ph) continue;
+      texts.push(text(ph));
+      f ??= facts(texts.at(-1)!).find((x) => x.kind === kind);
     }
+  }
+  // the stored value is still on the site in other words ("Nakúp ešte za 39 € a máš dopravu zadarmo") or next to a narrower promo
+  // ("doprava zdarma na Eucerin nad 18 €") — keep it rather than hide or rewrite on a pattern miss
+  if (stillStated(texts, kind, oldValue(r, kind))) {
+    same.push(label);
+    stmts.push({ sql: "UPDATE offers SET fetched_at = ?, verify_note = ? WHERE id = ?", params: [now, `Údaj zo stránky obchodu, znova nájdený ${date}`, r.id] });
+    continue;
   }
   if (!f) {
     gone.push(label);
