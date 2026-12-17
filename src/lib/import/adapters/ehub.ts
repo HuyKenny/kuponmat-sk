@@ -17,7 +17,7 @@ import { firstSentence } from './util';
 const BASE = 'https://api.ehub.cz/v3';
 const TZ = 'Europe/Prague';
 
-interface EhubCampaign {
+export interface EhubCampaign {
   id: string | number;
   logoUrl?: string;
   categories?: Array<{ name?: string }>;

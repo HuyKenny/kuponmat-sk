@@ -77,7 +77,7 @@ export function apOffer(c: ApCoupon, partnerId: string | undefined): OfferDraft 
   };
 }
 
-interface ScaleoOffer {
+export interface ScaleoOffer {
   id: string | number;
   title?: string;
   image?: string | null;

@@ -12,8 +12,8 @@
  *   tsx scripts/audit-ended-affiliate.ts --target production [--apply] [--report path.md]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { apCatalogEntry } from '../src/lib/import/adapters/affiliateport';
-import { ehubCatalogEntry } from '../src/lib/import/adapters/ehub';
+import { apCatalogEntry, type ScaleoOffer } from '../src/lib/import/adapters/affiliateport';
+import { type EhubCampaign, ehubCatalogEntry } from '../src/lib/import/adapters/ehub';
 import { openTarget, parseTarget } from './lib/target';
 
 const argv = process.argv.slice(2);
@@ -30,12 +30,12 @@ for (const f of ['.kuponmat-credentials.env', '.kuponmat-sk-credentials.env', '.
   }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const getJson = async (url: string, init?: RequestInit): Promise<any> => {
+const getJson = async <T>(url: string, init?: RequestInit): Promise<T> => {
   for (let i = 0; i < 4; i++) {
     const r = await fetch(url, init);
     if (r.status === 429) { await sleep(5000 * (i + 1)); continue; }
     if (!r.ok) throw new Error(`${r.status} ${url.replace(/(key|apiKey|token)=[^&]+/gi, '$1=…')}`);
-    return r.json();
+    return (await r.json()) as T;
   }
   throw new Error('429 persists');
 };
@@ -46,8 +46,8 @@ const live = new Map<string, Map<string, string>>();
 async function loadEhub(): Promise<void> {
   const m = new Map<string, string>();
   for (let page = 1; page <= 20; page++) {
-    const r = await getJson(`https://api.ehub.cz/v3/publishers/${env.EHUB_PUBLISHER_ID}/campaigns?apiKey=${env.EHUB_API_KEY}&perPage=100&page=${page}`);
-    const list: any[] = r.campaigns ?? [];
+    const r = await getJson<{ campaigns?: EhubCampaign[] }>(`https://api.ehub.cz/v3/publishers/${env.EHUB_PUBLISHER_ID}/campaigns?apiKey=${env.EHUB_API_KEY}&perPage=100&page=${page}`);
+    const list = r.campaigns ?? [];
     for (const c of list) {
       const e = ehubCatalogEntry(c);
       if (!('skip' in e)) m.set(e.campaign.externalId, e.campaign.approval);
@@ -61,8 +61,8 @@ async function loadEhub(): Promise<void> {
 async function loadAp(): Promise<void> {
   const m = new Map<string, string>();
   for (let page = 1; page <= 30; page++) {
-    const r = await getJson(`https://affiliateport.scaletrk.com/api/v2/affiliate/offers?api-key=${encodeURIComponent(env.AFFILIATEPORT_API_KEY_FULL ?? '')}&page=${page}&perPage=100`);
-    const list: any[] = r.info?.offers ?? [];
+    const r = await getJson<{ info?: { offers?: Array<ScaleoOffer & { id: number | string }> } }>(`https://affiliateport.scaletrk.com/api/v2/affiliate/offers?api-key=${encodeURIComponent(env.AFFILIATEPORT_API_KEY_FULL ?? '')}&page=${page}&perPage=100`);
+    const list = r.info?.offers ?? [];
     for (const o of list) {
       const e = apCatalogEntry(o);
       m.set(String(o.id), 'skip' in e ? 'skipped' : e.campaign.approval);
@@ -87,13 +87,13 @@ async function loadCj(): Promise<void> {
 
 async function loadDognet(): Promise<void> {
   const m = new Map<string, string>();
-  const login = await getJson('https://api.app.dognet.com/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: env.DOGNET_EMAIL, password: env.DOGNET_PASSWORD }) });
+  const login = await getJson<{ token: string }>('https://api.app.dognet.com/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: env.DOGNET_EMAIL, password: env.DOGNET_PASSWORD }) });
   const auth = { authorization: `Bearer ${login.token}`, 'content-type': 'application/json' };
-  const ch = await getJson('https://api.app.dognet.com/api/v1/ad-channels?page=1&per-page=50', { headers: auth });
-  const channel = (ch.data ?? []).find((c: any) => String(c.code).toLowerCase() === (env.DOGNET_CHANNEL_CODE_SK ?? '').toLowerCase());
+  const ch = await getJson<{ data?: Array<{ id: number; code: string }> }>('https://api.app.dognet.com/api/v1/ad-channels?page=1&per-page=50', { headers: auth });
+  const channel = (ch.data ?? []).find((c) => String(c.code).toLowerCase() === (env.DOGNET_CHANNEL_CODE_SK ?? '').toLowerCase());
   if (!channel) throw new Error('Dognet SK channel not found');
   for (let page = 1; page <= 30; page++) {
-    const r = await getJson(`https://api.app.dognet.com/api/v1/campaigns/mine/filter?page=${page}&per-page=50`, {
+    const r = await getJson<{ data?: Array<{ id: number }>; meta?: { last_page?: number } }>(`https://api.app.dognet.com/api/v1/campaigns/mine/filter?page=${page}&per-page=50`, {
       method: 'POST', headers: auth,
       body: JSON.stringify({ filter: [{ ad_channel_id: { eq: channel.id } }, { ad_channel_in_campaign_status: { eq: 1 } }], expand: 'countries' }),
     });
