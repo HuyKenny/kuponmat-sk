@@ -3,3 +3,11 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: true
+# Security patches for transitive build-time deps (pnpm audit --prod in CI), same major as requested upstream.
+overrides:
+  undici@>=7.0.0 <7.30.1: ^7.30.1
+  undici@>=8.0.0 <8.12.2: ^8.12.2
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  css-what@<8.1.0: ^8.1.0
+  "@emnapi/runtime": 1.11.3
