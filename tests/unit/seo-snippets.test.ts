@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isBannerTitle } from '../../src/lib/import/engine';
 import { t, type SerpFacts } from '../../src/i18n/sk';
+import { cleanTitle } from '../../src/lib/core/offer-view';
 
 const base: SerpFacts = { n: 0, codes: 0, bestPct: 0, shipEur: null, bf: false, year: 2026, topTitle: null, updated: null, domain: null };
 
@@ -28,6 +29,8 @@ describe('store SERP title', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 3, codes: 3 })).toBe('Hebe zľavový kód: 3 kódy | november 2026');
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 1, shipEur: 39 })).toBe('Hebe zľavový kód a kupóny | doprava zadarmo od 39 €');
     expect(t.store.serpTitle('Hebe', m, base)).toBe('Hebe zľavový kód a kupóny | november 2026');
+    expect(t.store.serpTitle('Hebe', m, { ...base, n: 3 })).toBe('Hebe zľavový kód a kupóny: 3 ponuky | november 2026');
+    expect(t.store.serpTitle('Bubulákovo', m, { ...base, n: 3 })).toBe('Bubulákovo zľavový kód a kupóny: 3 ponuky | november 2026');
   });
   it('Christmas hook after Black Friday', () => {
     expect(t.store.serpTitle('Hebe', m, { ...base, n: 2, xmas: true, bestPct: 20 })).toBe('Hebe zľavový kód: vianočné zľavy až 20 % | 2026');
@@ -45,7 +48,8 @@ describe('store SERP description', () => {
   it('opens with the best offer and uses correct Slovak plurals', () => {
     const d = t.store.serpDesc('Lentiamo', { ...base, n: 2, topTitle: 'Doprava zadarmo pri nákupe od 60 €', domain: 'lentiamo.sk', updated: '7. 11. 2026' });
     expect(d).toBe('Doprava zadarmo pri nákupe od 60 €. Zľavové kódy a kupóny Lentiamo (lentiamo.sk): 2 aktuálne ponuky. Aktualizované 7. 11. 2026.');
-    expect(t.store.serpDesc('X', { ...base, n: 1 })).toContain('1 aktuálna ponuka');
+    expect(t.store.serpDesc('X', { ...base, n: 1 })).not.toContain('1 aktuálna ponuka');
+    expect(t.store.serpDesc('X', { ...base, n: 2 })).toContain('2 aktuálne ponuky');
     expect(t.store.serpDesc('X', { ...base, n: 5, codes: 2 })).toContain('Zľavové kódy a kupóny X: 5 aktuálnych ponúk, z toho 2 kódy');
   });
   it('pads very short descriptions to at least 100 characters without claims', () => {
@@ -65,4 +69,24 @@ describe('store SERP description', () => {
     const d = t.store.serpDesc('Obchod', { ...base, n: 12, codes: 4, topTitle: 'A'.repeat(140), domain: 'obchod.sk', updated: '7. 11. 2026' });
     expect(d.length).toBeLessThanOrEqual(158);
   });
+  it('a single offer: no "1 aktuálna ponuka", the free-shipping threshold instead (unless the offer already says it)', () => {
+    expect(t.store.serpDesc('EMP', { ...base, n: 1, topTitle: 'Výpredaj až 50 %', domain: 'emp-shop.sk', shipEur: 49 })).toMatch(/^Výpredaj až 50 %\. Zľavové kódy a kupóny EMP \(emp-shop\.sk\), doprava zadarmo od 49 €\./);
+    expect(t.store.serpDesc('Puella', { ...base, n: 1, topTitle: 'Doprava zadarmo pri nákupe od 40 €', shipEur: 40 })).not.toContain(', doprava zadarmo od 40 €');
+  });
+  it('no live offer: says so honestly and adds only true facts', () => {
+    const d = t.store.serpDesc('CEWE', { ...base, domain: 'cewe.sk', shipEur: 39, lastCode: '30. 11. 2026' });
+    expect(d).toBe('Zľavové kódy a kupóny CEWE (cewe.sk): práve bez platného kódu. Doprava zadarmo od 39 €. Posledný kód platil do 30. 11. 2026.');
+    expect(t.store.serpDesc('H&M', { ...base, domain: 'hm.com' })).toBe('Zľavové kódy a kupóny H&M (hm.com): práve bez platného kódu. Nové ponuky pridávame po dennej kontrole; zatiaľ pozrite podobné obchody so zľavou.');
+    for (const x of [t.store.serpDesc('Obchod s veľmi dlhým názvom pre test', { ...base, domain: 'obchod-s-velmi-dlhym-nazvom.sk', shipEur: 150, lastCode: '30. 11. 2026' })]) expect(x.length).toBeLessThanOrEqual(158);
+  });
+});
+
+describe('offer title cleanup', () => {
+  it.each([
+    ['Pri objednávke nad 70€ poštovné neplatíte.', 'Pri objednávke nad 70 € poštovné neplatíte'],
+    ['Zľavy do 40%', 'Zľavy do 40 %'],
+    ['Všetky špeciálne akcie a súťaže nájdete na tejto stránke!', 'Všetky špeciálne akcie a súťaže nájdete na tejto stránke'],
+    ['Zľava 10 % na všetko – coupons', 'Zľava 10 % na všetko'],
+    ['20%-ná zľava', '20%-ná zľava'],
+  ])('%s', (a, b) => expect(cleanTitle(a)).toBe(b));
 });

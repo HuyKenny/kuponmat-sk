@@ -5,7 +5,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FlyerTile from '../../components/FlyerTile.astro';
 import { t } from '../../i18n/sk';
 import { site } from '../../lib/server/site';
-import { monthYear } from '../../lib/core/dates';
+import { monthYear, flyerSpan } from '../../lib/core/dates';
 const s = site();
 const today = s.repo.today();
 const [current, upcoming, chains] = await Promise.all([
@@ -18,12 +18,34 @@ const RANK = ['Lidl', 'Kaufland', 'Tesco', 'Billa', 'COOP Jednota', 'Terno', 'Ac
 const rk = (n: string) => (RANK.indexOf(n) + 1 || 99);
 const names = [...new Set(current.map((f) => f.chain_name))].sort((a, b) => rk(a) - rk(b));
 const hubDesc = [8, 7, 6, 5, 4].map((n) => `Akciové letáky na ${monthYear(s.now)}: ${names.length ? names.slice(0, n).join(', ') : 'letáky slovenských reťazcov'}. Aktuálne ceny a akcie na jednom mieste, platnosť podľa reťazca.`).find((x) => x.length <= 158) ?? `Akciové letáky na ${monthYear(s.now)}: ${names.slice(0, 4).join(', ')} a ďalšie reťazce.`;
+// "akciové letáky" (6 k/month) is a this-week query: name the week and the biggest chains that have a running flyer
+const hubTitle = [4, 3].map((n) => `Akciové letáky na tento týždeň – ${names.slice(0, n).join(', ')}`).find((x) => names.length >= 3 && x.length <= 62)
+  ?? `Akciové letáky ${monthYear(s.now)} – všetky reťazce${t.seo.suffix}`;
+// overview table "chain | running flyer | next flyer from": newest running flyer per chain, earliest announced one
+const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
+const overview = names.map((n) => {
+  const cur = current.find((f) => f.chain_name === n)!;
+  const nxt = upcoming.filter((f) => f.chain_name === n).at(-1);
+  return { name: n, slug: cur.chain_slug, span: flyerSpan(cur.valid_from, cur.valid_to, cur.end_derived), next: nxt ? dm(nxt.valid_from) : null };
+});
 ---
-<Base title={`Akciové letáky ${monthYear(s.now)} – všetky reťazce${t.seo.suffix}`} description={hubDesc} pageType="flyer" current="/letaky/">
+<Base title={hubTitle} description={hubDesc} pageType="flyer" current="/letaky/">
   <main><div class="km-container">
     <Breadcrumbs site={s.siteUrl} items={[[t.flyers.title, '']]} />
     <div class="km-letak-hub-header"><h1>{t.flyers.h1}</h1><p class="km-store-intro">{t.flyers.intro}</p></div>
     {chains.length > 0 && <div class="km-store-chips">{chains.map((c) => <a class="km-cat-store-chip" href={`/letaky/${c.slug}/`}>{c.name}</a>)}</div>}
+    {overview.length >= 3 && (
+      <section class="km-section">
+        <div class="km-section-header"><h2>Letáky na tento týždeň: prehľad platnosti</h2></div>
+        <div class="km-akce-tabulka-wrap km-table-wrap">
+          <table class="km-akce-tabulka km-table">
+            <thead><tr><th scope="col">Reťazec</th><th scope="col">Aktuálny leták platí</th><th scope="col">Ďalší leták</th></tr></thead>
+            <tbody>{overview.map((r) => <tr><td><a href={`/letaky/${r.slug}/`}>{r.name} leták</a></td><td>{r.span}</td><td>{r.next ? `od ${r.next}` : '—'}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p class="km-letak-archiv-popis">Platnosť uvádzame podľa letáku reťazca. Ďalší leták zobrazíme, hneď ako ho reťazec zverejní.</p>
+      </section>
+    )}
     <section class="km-section">
       <div class="km-section-header"><h2>{t.flyers.current}</h2></div>
       {current.length ? <div class="km-letak-mrizka">{current.map((f, i) => <FlyerTile flyer={f} today={today} eager={i === 0} />)}</div> : <p class="km-letak-prazdny">{t.flyers.empty}</p>}

@@ -89,7 +89,11 @@ export async function contentEntries(s: Site): Promise<UrlEntry[]> {
   const flyers = await s.db.all<{ slug: string; t: number }>("SELECT f.slug, f.updated_at AS t FROM flyers f JOIN flyer_chains c ON c.id = f.chain_id AND c.disabled = 0 WHERE f.market = ? AND f.status = 'published' AND f.valid_to >= ?", [s.market, today]);
   if (flyers.length) out.push({ loc: `${s.siteUrl}/letaky/`, lastmod: Math.max(...flyers.map((f) => f.t)) });
   for (const f of flyers) out.push({ loc: `${s.siteUrl}/letak/${f.slug}/`, lastmod: f.t });
-  const chains = await s.db.all<{ slug: string; t: number }>('SELECT slug, updated_at AS t FROM flyer_chains WHERE market = ? AND disabled = 0', [s.market]);
+  // a chain page changes with every new flyer: lastmod = newest published flyer (chain.updated_at alone stayed at the import date)
+  const chains = await s.db.all<{ slug: string; t: number }>(
+    "SELECT c.slug, MAX(c.updated_at, COALESCE((SELECT MAX(f.updated_at) FROM flyers f WHERE f.chain_id = c.id AND f.status = 'published'), 0)) AS t FROM flyer_chains c WHERE c.market = ? AND c.disabled = 0",
+    [s.market],
+  );
   for (const c of chains) out.push({ loc: `${s.siteUrl}/letaky/${c.slug}/`, lastmod: c.t });
   const products = await s.db.all<{ product_slug: string; n: number; t: number }>("SELECT product_slug, COUNT(*) n, MAX(updated_at) t FROM product_deals WHERE market = ? AND status = 'published' AND valid_to >= ? GROUP BY product_slug HAVING n >= 3", [s.market, today]);
   if (products.length >= 3) out.push({ loc: `${s.siteUrl}/akcie/` });

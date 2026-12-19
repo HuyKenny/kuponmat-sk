@@ -5,7 +5,7 @@
 import { plural } from '../lib/core/text';
 
 /** Facts behind a store's SERP snippet — every value comes from live offers or the store record. */
-export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; xmas?: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null; checked?: string | null }
+export interface SerpFacts { n: number; codes: number; bestPct: number; bestFixed?: number; shipEur: number | null; bf: boolean; xmas?: boolean; year: number; topTitle: string | null; updated: string | null; domain: string | null; checked?: string | null; /** end date of the most recent expired code (stores without a live offer) */ lastCode?: string | null }
 
 export const t = {
   lang: 'sk',
@@ -210,6 +210,7 @@ export const t = {
         (f.codes >= 2 ? fit(`${base}: ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')} | ${month}`) : null) ??
         (f.shipEur ? fit(`${base} a kupóny | doprava zadarmo od ${f.shipEur} €`) : null) ??
         (f.shipEur ? fit(`${base} | doprava zadarmo od ${f.shipEur} €`) : null) ??
+        (f.n >= 3 ? fit(`${base} a kupóny: ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')} | ${month}`) : null) ??
         (f.n >= 3 ? fit(`${base} ${month} – ${f.n} ${plural(f.n, 'ponuka', 'ponuky', 'ponúk')}`) : null) ??
         fit(`${base} a kupóny | ${month}`) ??
         fit(`${base} ${month}`) ??
@@ -221,10 +222,20 @@ export const t = {
       const who = f.domain && !name.toLowerCase().includes(f.domain.toLowerCase()) ? `${name} (${f.domain})` : name; // domain spelling = real query ("jysk.sk")
       // freshness: a new offer date, else the daily network check of a joined store (both true; neither claims the code was tested)
       const date = f.updated ? ` Aktualizované ${f.updated}.` : f.checked ? ` Skontrolované ${f.checked}.` : '';
-      if (f.n === 0) return `Zľavové kódy a akcie pre ${who} sledujeme denne: kupóny, doprava zadarmo a výpredaj. Kým obchod vydá nový kód, pozrite podobné obchody so zľavou.`.slice(0, 158);
+      // no live offer: say so, then the true facts we still have (free-shipping threshold, when the last code ended) — no filler promise
+      if (f.n === 0) {
+        const head = `Zľavové kódy a kupóny ${who}: práve bez platného kódu.`;
+        const facts = `${f.shipEur ? ` Doprava zadarmo od ${f.shipEur} €.` : ''}${f.lastCode ? ` Posledný kód platil do ${f.lastCode}.` : ''}`;
+        const tails = [' Nové ponuky pridávame po dennej kontrole; zatiaľ pozrite podobné obchody so zľavou.', ' Pozrite podobné obchody so zľavou.', ''];
+        return tails.map((tl) => head + facts + tl).find((y) => y.length <= 158) ?? head;
+      }
       const top = f.topTitle ? `${f.topTitle.replace(/[.\s]+$/, '')}. ` : '';
       // the query words ("zľavové kódy", "kupóny") open the second sentence — Google bolds them in the snippet
-      const count = `Zľavové kódy a kupóny ${who}: ${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')}` : ''}.`;
+      // a lone offer: "1 aktuálna ponuka" reads as an empty page next to competitors' "až 70 %" — name the free-shipping threshold instead
+      const ship = f.shipEur && !/doprav|poštovn/i.test(f.topTitle ?? '') ? `, doprava zadarmo od ${f.shipEur} €` : '';
+      const count = f.n === 1
+        ? `Zľavové kódy a kupóny ${who}${ship}.`
+        : `Zľavové kódy a kupóny ${who}: ${f.n} ${plural(f.n, 'aktuálna ponuka', 'aktuálne ponuky', 'aktuálnych ponúk')}${f.codes ? `, z toho ${f.codes} ${plural(f.codes, 'kód', 'kódy', 'kódov')}` : ''}.`;
       // a snippet under ~100 chars wastes the SERP line: pad with a neutral tail (no claims) when there is room
       const tails = [' Kupóny, akcie a doprava zadarmo na jednom mieste; platnosť a podmienky určuje obchod.', ' Platnosť a podmienky určuje obchod.'];
       const pad = (x: string) => (x.length >= 100 ? x : tails.map((tl) => x + tl).find((y) => y.length <= 158 && y.length >= 100) ?? x);

@@ -101,9 +101,17 @@ export function groupOffers<T extends Valued>(offers: T[]): Array<{ key: GroupKe
   return ordered.map((k) => ({ key: k, items: map.get(k)! }));
 }
 
-/** Title cleanup (port of kuponmat_clean_coupon_title): drop feed suffixes like " – coupons". */
+/**
+ * Title cleanup (port of kuponmat_clean_coupon_title): drop feed suffixes like " – coupons", Slovak spacing of "70 €" / "40 %",
+ * no sentence punctuation at the end (shop banners copied as titles: "Látky v akcií.", "…nájdete na tejto stránke!").
+ */
 export function cleanTitle(title: string): string {
-  return title.replace(/\s*[–-]\s*(coupons?|kupóny|deals?)$/i, '').trim();
+  return title
+    .replace(/\s*[–-]\s*(coupons?|kupóny|deals?)$/i, '')
+    .replace(/(\d)(€|%)(?![\p{L}-])/gu, '$1 $2')
+    .trim()
+    .replace(/[.!]+$/, '')
+    .trim();
 }
 
 /** Description shown only when it says more than the title (CZ coupon-list-item.php rule). */

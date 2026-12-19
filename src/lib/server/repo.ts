@@ -406,6 +406,15 @@ export class Repo {
   }
 
   /** Running product deals of one chain (flyer page: unique, query-shaped content like "kaufland akcia maslo"), biggest discount first. */
+  /** Number of the chain's running product deals (the page lists only the best 30; the SERP title states the full count). */
+  async chainDealCount(chainId: number): Promise<number> {
+    const r = await this.db.first<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM product_deals WHERE market = ? AND chain_id = ? AND status = 'published' AND valid_from <= ? AND valid_to >= ?`,
+      [this.market, chainId, this.today(), this.today()],
+    );
+    return r?.n ?? 0;
+  }
+
   async chainDeals(chainId: number, limit = 30) {
     return this.db.all<{ product_slug: string; product_name: string; price_minor: number; old_price_minor: number | null; unit: string | null; valid_from: string; valid_to: string }>(
       `SELECT product_slug, product_name, price_minor, old_price_minor, unit, valid_from, valid_to FROM product_deals
