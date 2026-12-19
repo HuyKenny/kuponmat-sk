@@ -1,0 +1,33 @@
+---
+/** Grid of stores that earn (approved campaign) with their best live offer: cross-links from flyer pages and non-earning stores. */
+import StoreLogo from './StoreLogo.astro';
+import { cleanTitle, valueStub } from '../lib/core/offer-view';
+import type { MoneyOffer } from '../lib/core/money-stores';
+import type { StoreView } from '../lib/server/repo';
+interface Props { stores: Array<StoreView & { offer: MoneyOffer }>; heading: string; sub?: string }
+const { stores, heading, sub } = Astro.props;
+const label = (o: MoneyOffer) => {
+  const v = valueStub(o);
+  if (v.kind === 'pct' || v.kind === 'eur') { const x = `${v.small ? `${v.small} ` : ''}${v.big}`.trim(); return x.charAt(0).toUpperCase() + x.slice(1); }
+  if (v.kind === 'text') return v.big;
+  const x = cleanTitle(o.title);
+  return x.length > 42 ? `${x.slice(0, 40).replace(/\s+\S*$/, '')}…` : x;
+};
+---
+{stores.length > 0 && (
+  <section class="km-section km-money-stores">
+    <div class="km-section-header"><h2>{heading}</h2></div>
+    {sub && <p class="km-section-sub">{sub}</p>}
+    <div class="km-store-grid">
+      {stores.map((st) => (
+        <a href={`/obchod/${st.slug}/`} class="km-store-card">
+          <StoreLogo logoKey={st.logo_key} w={st.logo_w} h={st.logo_h} name={st.name} />
+          <div>
+            <div class="store-name">{st.name}</div>
+            <div class="store-count">{label(st.offer)}</div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

@@ -10,6 +10,8 @@ import { plural } from '../../../lib/core/text';
 import { ymdToSk } from '../../../lib/core/dates';
 import { formatEur } from '../../../lib/core/money';
 import Faq from '../../../components/Faq.astro';
+import MoneyStores from '../../../components/MoneyStores.astro';
+import { FLYER_MONEY_CATEGORIES } from '../../../lib/core/money-stores';
 const s = site();
 const slug = Astro.params.slug ?? '';
 const flyer = /^[a-z0-9-]{1,120}$/.test(slug) ? await s.repo.flyerBySlug(slug) : null;
@@ -22,6 +24,7 @@ const days = flyer ? Math.round((Date.parse(flyer.valid_to) - Date.parse(flyer.v
 const store = flyer?.chain_store_id ? (await s.repo.storesByIds([flyer.chain_store_id]))[0] : null;
 const siblings = flyer ? await s.repo.flyers('f.chain_id = ? AND f.id != ?', [flyer.chain_id, flyer.id], 40) : [];
 const prevF = siblings.filter((f) => f.valid_from < flyer!.valid_from).sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0] ?? null;
+const money = flyer ? await s.repo.moneyStores({ categories: FLYER_MONEY_CATEGORIES, limit: 8, mode: 'rotate', seed: flyer.slug }) : [];
 const nextF = siblings.filter((f) => f.valid_from > flyer!.valid_from).sort((a, b) => a.valid_from.localeCompare(b.valid_from))[0] ?? null;
 // variant ("hypermarkety", "katalóg", "Východné Slovensko") tells same-dated flyers of one chain apart in the SERP
 const variant = flyer ? (flyer.title.toLowerCase().startsWith(flyer.chain_name.toLowerCase()) ? flyer.title.slice(flyer.chain_name.length) : flyer.title).trim().replace(/^leták\s*/i, '').trim() : '';
@@ -88,6 +91,7 @@ const ld = flyer ? { '@context': 'https://schema.org', '@type': 'SaleEvent', nam
         <p class="km-letak-archiv-popis">Ceny preberáme z textu letáku; platia v uvedenom termíne a do vypredania zásob. Porovnanie s inými reťazcami nájdete v sekcii <a href="/akcie/">Akcie</a>.</p>
       </section>
     )}
+    <MoneyStores stores={money} heading={t.store.moneyFlyers} sub={t.store.moneyFlyersSub} />
     {faq.length > 0 && <section class="km-section"><div class="km-section-header"><h2>Časté otázky k letáku {flyer.chain_name}</h2></div><Faq items={faq} /></section>}
     {(prevF || nextF) && (
       <nav class="km-letak-susedne" aria-label="Ďalšie letáky">

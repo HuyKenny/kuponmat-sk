@@ -5,6 +5,7 @@
  */
 import type { Db, Param } from '../db/types';
 import { normalize, compact, isBannerTitle } from '../core/text';
+import { bestOffers, rankMoney, type MoneyOffer } from '../core/money-stores';
 
 export interface OfferView {
   id: number;
@@ -80,6 +81,8 @@ const OFFER_COLS = `o.id, o.store_id, s.slug AS store_slug, s.name AS store_name
   o.exclusive, o.featured, o.priority, o.network_id, o.campaign_id, o.published_at, o.created_at`;
 const OFFER_FROM = `FROM offers o JOIN stores s ON s.id = o.store_id AND s.status = 'published' LEFT JOIN brands b ON b.id = s.brand_id`;
 /** visible now: params [market, now, now] */
+/** store has an approved affiliate campaign (a page that earns) — used to order store links toward those pages */
+const JOINED = `EXISTS (SELECT 1 FROM campaigns cj WHERE cj.store_id = s.id AND cj.approval_status = 'approved' AND (cj.tracking_url IS NOT NULL OR cj.deeplink_template IS NOT NULL))`;
 const VISIBLE = `o.market = ? AND o.publish_status = 'published' AND (o.starts_at IS NULL OR o.starts_at <= ?) AND (o.ends_at IS NULL OR o.ends_at > ?)`;
 /**
  * Editor pins (featured/priority) first. Then the money offers: percentage and EUR-amount discounts on top (they bring the clicks), coupon codes before
@@ -262,12 +265,41 @@ export class Repo {
     return this.db.all<CategoryView>(`SELECT c.id, c.slug, c.name, c.description_html, c.seo_title, c.seo_description, c.faq_json, c.hidden, c.updated_at, 0 AS active FROM categories c JOIN store_categories sc ON sc.category_id = c.id WHERE sc.store_id = ? AND c.status = 'published' AND c.hidden = 0 ORDER BY c.sort, c.name`, [storeId]);
   }
 
+  /**
+   * Stores that earn (approved campaign with a link) and have a live offer, with their best offer — cross-links from pages that do
+   * not earn. `categories`: category slugs (flyer pages); `likeStore`: same categories as that store (store pages, store excluded).
+   */
+  async moneyStores(opts: { categories?: string[]; likeStore?: number; limit: number; mode: 'best' | 'rotate'; seed?: string }): Promise<Array<StoreView & { offer: MoneyOffer }>> {
+    const params: Param[] = [this.now, this.now, this.market, this.now, this.now];
+    let where = '';
+    if (opts.categories?.length) {
+      where = `AND s.id IN (SELECT sc.store_id FROM store_categories sc JOIN categories c ON c.id = sc.category_id WHERE c.market = s.market AND c.slug IN (${opts.categories.map(() => '?').join(', ')}))`;
+      params.push(...opts.categories);
+    } else if (opts.likeStore) {
+      where = 'AND s.id != ? AND s.id IN (SELECT sc2.store_id FROM store_categories sc2 WHERE sc2.category_id IN (SELECT category_id FROM store_categories WHERE store_id = ?))';
+      params.push(opts.likeStore, opts.likeStore);
+    } else return [];
+    const stores = await this.db.all<StoreView>(
+      `SELECT ${this.storeCols}, ${this.activeSub} AS active FROM stores s LEFT JOIN brands b ON b.id = s.brand_id
+       WHERE s.market = ? AND s.status = 'published' AND s.kind != 'casino' AND s.restricted_reason IS NULL AND ${JOINED} AND ${this.activeSub} > 0 ${where}
+       ORDER BY active DESC LIMIT 80`,
+      params,
+    );
+    if (!stores.length) return [];
+    const offers = await this.db.all<MoneyOffer>(
+      `SELECT o.store_id, o.title, o.type, o.discount_kind, o.discount_value, o.currency FROM offers o WHERE ${VISIBLE} AND o.store_id IN (${stores.map(() => '?').join(', ')})`,
+      [this.market, this.now, this.now, ...stores.map((x) => x.id)],
+    );
+    const best = bestOffers(offers);
+    return rankMoney(stores, best, opts.mode, opts.seed).slice(0, opts.limit).map((x) => ({ ...x, offer: best.get(x.id)! }));
+  }
+
   async relatedStores(storeId: number, kind: string, limit = 24): Promise<StoreView[]> {
     return this.db.all<StoreView>(
       `SELECT ${this.storeCols}, ${this.activeSub} AS active FROM stores s LEFT JOIN brands b ON b.id = s.brand_id
        WHERE s.market = ? AND s.status = 'published' AND s.id != ? AND (s.kind = 'casino') = (? = 'casino')
          AND s.id IN (SELECT sc2.store_id FROM store_categories sc2 WHERE sc2.category_id IN (SELECT category_id FROM store_categories WHERE store_id = ?))
-       ORDER BY active DESC, s.priority DESC, s.name LIMIT ?`,
+       ORDER BY (active > 0) DESC, ${JOINED} DESC, active DESC, s.priority DESC, s.name LIMIT ?`,
       [this.now, this.now, this.market, storeId, kind, storeId, limit],
     );
   }

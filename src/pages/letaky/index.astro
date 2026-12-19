@@ -3,6 +3,8 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FlyerTile from '../../components/FlyerTile.astro';
+import MoneyStores from '../../components/MoneyStores.astro';
+import { FLYER_MONEY_CATEGORIES } from '../../lib/core/money-stores';
 import { t } from '../../i18n/sk';
 import { site } from '../../lib/server/site';
 import { monthYear, flyerSpan } from '../../lib/core/dates';
@@ -13,6 +15,7 @@ const [current, upcoming, chains] = await Promise.all([
   s.repo.flyers('f.valid_from > ?', [today], 24),
   s.repo.flyerChains(),
 ]);
+const money = await s.repo.moneyStores({ categories: FLYER_MONEY_CATEGORIES, limit: 12, mode: 'rotate', seed: 'letaky' });
 // biggest searches first (Ahrefs SK 12. 12. 2026: Lidl, Kaufland, Tesco, Billa ≫ the rest)
 const RANK = ['Lidl', 'Kaufland', 'Tesco', 'Billa', 'COOP Jednota', 'Terno', 'Action', 'dm', 'Fresh', 'OBI'];
 const rk = (n: string) => (RANK.indexOf(n) + 1 || 99);
@@ -53,6 +56,7 @@ const overview = names.map((n) => {
     {upcoming.length > 0 && (
       <section class="km-section"><div class="km-section-header"><h2>{t.flyers.upcoming}</h2></div><div class="km-letak-mrizka">{upcoming.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>
     )}
+    <MoneyStores stores={money} heading={t.store.moneyFlyers} sub={t.store.moneyFlyersSub} />
     {chains.length > 0 && (
       <section class="km-section">
         <div class="km-section-header"><h2>{t.flyers.chains}</h2></div>

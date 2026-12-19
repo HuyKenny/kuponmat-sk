@@ -4,6 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import CouponRow from '../../../components/CouponRow.astro';
 import Faq from '../../../components/Faq.astro';
+import MoneyStores from '../../../components/MoneyStores.astro';
 import NotFound from '../../../components/NotFound.astro';
 import StoreLogo from '../../../components/StoreLogo.astro';
 import { t, type SerpFacts } from '../../../i18n/sk';
@@ -37,7 +38,9 @@ const data = store
       const endedIds = new Set(offers.ended.map((o) => o.id));
       // expired codes older than the 14-day 'recently ended' window: shown only while the store has no live code
       const olderCodes = active.some((o) => o.type === 'code') ? [] : older.filter((o) => !endedIds.has(o.id));
-      return { active, upcoming: offers.upcoming, ended: offers.ended, cats, related, chain, link, updated, checked, olderCodes };
+      // a page that does not earn (no campaign) or has nothing live: offer the same-category stores that earn, right below the list
+      const money = store.kind !== 'casino' && (!link || active.length === 0) ? await s.repo.moneyStores({ likeStore: store.id, limit: 6, mode: 'best' }) : [];
+      return { active, upcoming: offers.upcoming, ended: offers.ended, cats, related, chain, link, updated, checked, olderCodes, money };
     })()
   : null;
 
@@ -145,6 +148,8 @@ const webPage = store && data
           )}
         </div>
       )}
+
+      <MoneyStores stores={data.money} heading={t.store.moneyHeading} sub={data.active.length === 0 ? t.store.moneySubEmpty(name) : t.store.moneySub} />
 
       {data.upcoming.length > 0 && (
         <section class="km-section">

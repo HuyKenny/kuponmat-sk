@@ -6,6 +6,8 @@ import FlyerTile from '../../../components/FlyerTile.astro';
 import NotFound from '../../../components/NotFound.astro';
 import { t } from '../../../i18n/sk';
 import Faq from '../../../components/Faq.astro';
+import MoneyStores from '../../../components/MoneyStores.astro';
+import { FLYER_MONEY_CATEGORIES } from '../../../lib/core/money-stores';
 import { site } from '../../../lib/server/site';
 import { flyerSpan, ymdToSk } from '../../../lib/core/dates';
 import { plural } from '../../../lib/core/text';
@@ -23,6 +25,7 @@ const [current, upcoming, archive] = chain
     ])
   : [[], [], []];
 const [deals, dealCount] = chain ? await Promise.all([s.repo.chainDeals(chain.id, 250), s.repo.chainDealCount(chain.id)]) : [[], 0];
+const money = chain ? await s.repo.moneyStores({ categories: FLYER_MONEY_CATEGORIES, limit: 8, mode: 'rotate', seed: chain.slug }) : [];
 const store = chain?.store_id ? (await s.repo.storesByIds([chain.store_id]))[0] : null;
 const dm = (ymd: string) => { const [, m, d] = ymd.split('-'); return `${Number(d)}. ${Number(m)}.`; };
 const cur = current[0] ?? null;
@@ -110,6 +113,7 @@ const faq = chain
     )}
     {upcoming.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.upcoming}</h2></div><div class="km-letak-mrizka">{upcoming.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
     {archive.length > 0 && <section class="km-section"><div class="km-section-header"><h2>{t.flyers.archive}</h2></div><p class="km-letak-archiv-popis">Staršie letáky necháme online pre porovnanie cien; ich ceny už neplatia.</p><div class="km-letak-mrizka">{archive.map((f) => <FlyerTile flyer={f} today={today} />)}</div></section>}
+    <MoneyStores stores={money} heading={t.store.moneyFlyers} sub={t.store.moneyFlyersSub} />
     {about && <section class="km-section"><div class="km-section-header"><h2>O letákoch {chain.name}</h2></div><p class="km-letak-archiv-popis">{about}</p></section>}
     {faq.length > 0 && <section class="km-section"><div class="km-section-header"><h2>Časté otázky k letáku {chain.name}</h2></div><Faq items={faq} /></section>}
   </div></main>

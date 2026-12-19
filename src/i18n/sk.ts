@@ -184,6 +184,11 @@ export const t = {
       ostatne: `Ďalšie ponuky ${name}`,
     }),
     upcoming: (name: string) => `Pripravované ponuky ${name}`,
+    moneyHeading: 'Zľavy v podobných obchodoch',
+    moneySubEmpty: (name: string) => `Pre ${name} práve nemáme platný kód. Tieto obchody z rovnakej kategórie majú aktuálnu zľavu alebo akciu:`,
+    moneySub: 'Ďalšie obchody z rovnakej kategórie s aktuálnou zľavou alebo akciou:',
+    moneyFlyers: 'Zľavové kódy do e-shopov',
+    moneyFlyersSub: 'Drogériu, lekáreň, domácnosť či krmivo nakúpite aj online. Tieto e-shopy majú práve aktuálnu zľavu alebo akciu:',
     casinoWarn: 'Hazardné hry sú určené len osobám starším ako 18 rokov. Hrajte zodpovedne — hranie môže vytvárať závislosť. Uvádzame len prevádzkovateľov s licenciou na Slovensku.',
     /**
      * SERP title. "{obchod} zľavový kód" always opens the title (the phrase every SERP winner starts with). The hook that follows is the
