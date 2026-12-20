@@ -8,7 +8,7 @@
 #
 # Env: CLOUDFLARE_API_TOKEN (or CLOUDFLARE_EMAIL + CLOUDFLARE_API_KEY), CLOUDFLARE_ACCOUNT_ID, network secrets for
 # imports (see run-imports.ts), KSK_WORK (work dir, default .static-work), KSK_PORT (default 8795).
-# D1 cost per full run: ~90 k rows read (one export) + the changed rows written (~1–3 k, capped by d1-diff --max-rows).
+# Export excludes historic import warnings. D1 writes are capped by d1-diff.py.
 set -euo pipefail
 MODE=${1:-full}
 DEPLOY=1
@@ -32,7 +32,35 @@ CLOUDFLARE_ENV=render pnpm exec astro build > "$WORK/build.log" 2>&1 || { tail -
 endstep
 
 step "export production D1"
-$WR d1 export "$DB_NAME" --remote --output "$WORK/prod.sql" > /dev/null
+# Keep the schema, but leave historical import_errors rows in D1.
+# Use the live table list so new catalog tables are included automatically.
+$WR d1 export "$DB_NAME" --remote --no-data --output "$WORK/schema.sql" > /dev/null
+TABLES=$(python3 - "$WORK/schema.sql" <<'PY'
+import re, sqlite3, sys
+from pathlib import Path
+db = sqlite3.connect(":memory:")
+db.executescript(Path(sys.argv[1]).read_text(encoding="utf-8"))
+names = [n for n, in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+         if not n.startswith(("sqlite_", "_cf_")) and n != "import_errors"]
+# Fall back to the single, ordered dump if a future schema needs triggers.
+if names and all(re.fullmatch(r"[a-zA-Z0-9_]+", n) for n in names) and not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='trigger' OR sql LIKE 'CREATE VIRTUAL%'").fetchone():
+    print(" ".join(names))
+PY
+) || TABLES=""
+if [[ -n "$TABLES" ]]; then
+  args=()
+  for t in $TABLES; do args+=(--table "$t"); done
+  if $WR d1 export "$DB_NAME" --remote --no-schema "${args[@]}" --output "$WORK/data.sql" > /dev/null; then
+    { cat "$WORK/schema.sql"; echo; cat "$WORK/data.sql"; } > "$WORK/prod.sql"
+  else
+    TABLES=""
+  fi
+  rm -f "$WORK/data.sql"
+fi
+if [[ -z "$TABLES" ]]; then
+  $WR d1 export "$DB_NAME" --remote --output "$WORK/prod.sql" > /dev/null
+fi
 ls -la "$WORK/prod.sql"
 endstep
 
