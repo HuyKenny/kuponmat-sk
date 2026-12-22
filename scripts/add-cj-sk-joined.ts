@@ -7,6 +7,7 @@
  *   tsx scripts/add-cj-sk-joined.ts --target production [--apply] [--only 7174533]
  */
 import { readFileSync } from 'node:fs';
+import { blockedBrand } from '../src/lib/core/blocked';
 import { normalize, slugify } from '../src/lib/core/text';
 import { openTarget, parseTarget } from './lib/target';
 
@@ -77,6 +78,7 @@ let done = 0;
 const only = argv.includes('--only') ? new Set((argv[argv.indexOf('--only') + 1] ?? '').split(',')) : null;
 for (const [adv, name, home, cat, slug] of LIST) {
   if (only && !only.has(adv)) continue;
+  if (blockedBrand(name, home, slug)) { console.log(`✗ ${name}: brand opted out (src/lib/core/blocked.ts)`); continue; }
   const skHost = host(home);
   const link = await skLink(adv, skHost);
   await new Promise((r) => setTimeout(r, 500));

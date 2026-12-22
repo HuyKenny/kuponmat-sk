@@ -114,3 +114,12 @@ Nepoužito: Pepco, Nay, Dráčik, Fresh, KIK, dm.sk, Möbelix, Koruna, Kraj, Mil
 - Runs daily in `bin/kuponmat-sk-letaky.sh` (Malina, 05:35); the static build 06:15 publishes it. Venv: `apps/kuponmat-akce/.venv`.
 - New chain: write `akce_sk/<chain>_sk.py` -> JSON, check accuracy (>= 90 % same price on a sample page), add to the cron script. Billa/Coop/Biedronka/Teta PDFs are the next candidates (need their own layout checks).
 - Audit of stores without any live offer: `scripts/offer-gaps.ts`.
+
+## Brand opt-out — značka nechce být uvedena (22. 12. 2026, Mixit)
+Když značka požádá o úplné odstranění (obchod, nabídky vč. neplatných, zmínky v textech):
+1. **Blacklist** `src/lib/core/blocked.ts` (`BLOCKED_BRANDS`) — import engine zahodí nabídky, kampaně i katalogové položky, které značku zmiňují (název, doména, URL, titulek/popis/kód nabídky; i nabídky jiných obchodů typu „kód MIXIT10 v MojaLekáreň“). Stejnou kontrolu mají `add-stores.ts`, `add-cj-sk-joined.ts`, `add-dognet-stores.ts`, `import-affial-sheet.ts`.
+2. **D1** (nic nemazat, jen skrýt): obchod `status = 'hidden'` + `status` v `locked_fields`; nabídky `publish_status = 'hidden'` + zámek (`removed` nestačí — výpis „neplatné kódy“ bere i `removed`); `hreflang_pairs` → `rejected` (hreflang sitemapa jinak pár vypíše); `redirects` řádek se statusem 410 pro `/obchod/<slug>/` i bez lomítka. Texty obchodu vyhodit i ze `scripts/data/store-texts-sk/*.json`.
+3. **410 na statickém webu:** `_redirects` 410 neumí, proto `wrangler.static.jsonc` má mini skript `workers/gone/index.js` spouštěný jen pro cesty v `assets.run_worker_first` (seznam `GONE` ve skriptu držet stejný). Ostatní požadavky skript nevolají (0 $).
+4. Build `static.yml -f mode=quick`, kontrola: obchod 410, `grep -i <značka>` v homepage, `/api/index.json`, sitemapách a kategoriích prázdný.
+
+Mixit (22. 12. 2026): obchod 366 `mixit` skrytý, nabídky 483 + 993 skryté, hreflang 345 rejected, 410 `/obchod/mixit/`, text z `batch5-4.json` odstraněn. CZ (kuponmat.cz/shop/mixit-cz/ 410) a PL řeší jejich vlastní weby.

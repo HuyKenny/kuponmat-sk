@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { buildDeeplink } from '../src/lib/core/affiliate';
+import { blockedBrand } from '../src/lib/core/blocked';
 import { normalize, slugify } from '../src/lib/core/text';
 import { openTarget, parseTarget } from './lib/target';
 
@@ -29,6 +30,7 @@ const now = Math.floor(Date.now() / 1000);
 const account = (await db.first<{ id: number }>("SELECT id FROM network_accounts WHERE network_id = 'dognet' LIMIT 1"))!.id;
 const cat = (await db.first<{ id: number }>("SELECT id FROM categories WHERE market = 'sk' AND slug = 'sluzby'"))?.id;
 for (const x of SHOPS) {
+  if (blockedBrand(x.name, x.domain, x.home)) { console.log(`✗ ${x.name}: brand opted out (src/lib/core/blocked.ts)`); continue; }
   const slug = slugify(x.name);
   const key = x.domain.replace(/\.[a-z]{2,4}$/, '').split('.').pop()!;
   console.log(`${apply ? '+' : '·'} ${x.name} → ${buildDeeplink(base, x.home)}`);

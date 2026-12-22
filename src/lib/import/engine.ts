@@ -16,6 +16,7 @@ import { ADAPTERS } from './adapters';
 import { Http, type Transport } from './http';
 import type { Adapter, CampaignDraft, OfferDraft } from './types';
 import { restrictedReason } from '../core/restricted';
+import { blockedBrand } from '../core/blocked';
 import { displayName } from '../core/store-name';
 
 export interface RunOptions {
@@ -172,6 +173,13 @@ export async function runImport(db: Db, opts: RunOptions): Promise<RunReport> {
         page.offers = page.offers.filter((o) => !isBannerTitle(o.title));
         page.skipped = [...page.skipped, ...banners.map((o) => ({ externalId: o.externalId, reason: `banner creative, not an offer: ${o.title.slice(0, 80)}` }))];
       }
+      // brands that opted out of Kuponmat (core/blocked.ts): no offer, no campaign, no store — ever
+      const optedOut = page.offers.filter((o) => blockedBrand(o.campaign.name, o.campaign.webUrl, o.targetUrl, o.title, o.description, o.code));
+      if (optedOut.length) {
+        page.offers = page.offers.filter((o) => !optedOut.includes(o));
+        page.skipped = [...page.skipped, ...optedOut.map((o) => ({ externalId: o.externalId, reason: `brand opted out (${blockedBrand(o.campaign.name, o.campaign.webUrl, o.targetUrl, o.title, o.description, o.code)})` }))];
+      }
+      if (page.campaigns?.length) page.campaigns = page.campaigns.filter((c) => !blockedBrand(c.name, c.webUrl));
       report.pages++;
       report.fetched += page.offers.length + page.skipped.length;
       report.skipped += page.skipped.length;
@@ -470,6 +478,10 @@ async function runCatalog(db: Db, source: SourceRow, adapter: Adapter, opts: Run
     for (const e of entries) {
       const host = hostOf(e.homepage);
       if (!host) continue;
+      if (blockedBrand(e.name, e.homepage, e.campaign.name, e.campaign.webUrl)) {
+        report.skipped++;
+        continue;
+      }
       const ex = camps.get(e.campaign.externalId);
       const lk = ex ? locked(ex.locked_fields) : new Set<string>();
       const approval = ex && (lk.has('approval_status') || e.campaign.approval === 'unknown') ? ex.approval_status : e.campaign.approval;

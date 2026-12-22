@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { isSafeOutboundUrl } from '../src/lib/core/affiliate';
+import { blockedBrand } from '../src/lib/core/blocked';
 import { normalize, slugify } from '../src/lib/core/text';
 import { openTarget, parseTarget } from './lib/target';
 
@@ -35,6 +36,7 @@ const cats = new Map((await db.all<{ id: number; slug: string }>("SELECT id, slu
 let added = 0;
 for (const x of list) {
   const host = x.domain.replace(/^www\./, '');
+  if (blockedBrand(x.name, host)) { console.log(`✗ ${x.name}: brand opted out (src/lib/core/blocked.ts)`); continue; }
   const exists = await db.first<{ id: number; status: string }>("SELECT id, status FROM stores WHERE market = 'sk' AND (domain = ? OR domain = ? OR slug = ?)", [host, `www.${host}`, slugify(x.name)]);
   if (exists) {
     console.log(`= ${x.name}: already there (${exists.status})`);

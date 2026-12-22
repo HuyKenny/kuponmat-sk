@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { decideOffer } from '../src/lib/admin/save';
 import { parseFeedDate } from '../src/lib/core/dates';
 import { parseMinOrderEur } from '../src/lib/core/money';
+import { blockedBrand } from '../src/lib/core/blocked';
 import { normalize } from '../src/lib/core/text';
 import { openTarget, parseTarget } from './lib/target';
 import { AFFIAL_LINKED } from './lib/affial';
@@ -81,6 +82,7 @@ for (const s of stores) { byKey.set(key(s.domain ?? ''), s); byKey.set(key(s.slu
 const seen = new Set<string>();
 let changed = 0;
 for (const p of picked) {
+  if (blockedBrand(p.campaign, p.code, p.value, p.note)) { console.log(`✗ ${p.campaign}: brand opted out (src/lib/core/blocked.ts)`); continue; }
   const st = byKey.get(key(p.campaign)) ?? (/lovecina/i.test(normalize(p.campaign)) ? byKey.get('clovecina') : undefined);
   const label = `${p.campaign} ${p.code}`;
   if (!st) { console.log(`✗ ${label}: no store on kuponmat.sk`); continue; }

@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Production kuponmat.sk since 2026-11-23 (Cloudflare Free plan): an ASSETS-ONLY Worker — no script, no D1, no R2 at
-  // request time, so every request is a free static asset request. dist-static/ is produced by scripts/static/build.sh
+  // Production kuponmat.sk since 2026-11-23 (Cloudflare Free plan): an ASSETS-ONLY Worker — no D1, no R2 at request time,
+  // so every request is a free static asset request (the tiny 410 script below runs for a handful of removed paths only). dist-static/ is produced by scripts/static/build.sh
   // (render the SSR app locally over a copy of the production D1, freeze it). The SSR config in wrangler.jsonc stays
   // for local development and the render step only.
   "name": "kuponmat-sk",
@@ -9,9 +9,15 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "kuponmat.sk", "custom_domain": true }],
+  // The only script: answers 410 Gone for removed pages (brand opt-outs, src/lib/core/blocked.ts). It runs ONLY for the
+  // run_worker_first paths below (keep in sync with GONE in workers/gone/index.js); every other request stays a free
+  // static asset request, and 404-page handles the rest without invoking the script.
+  "main": "workers/gone/index.js",
   "assets": {
     "directory": "./dist-static",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/obchod/mixit", "/obchod/mixit/*", "/go/s/mixit", "/go/s/mixit/*"]
   }
 }
