@@ -123,3 +123,9 @@ Když značka požádá o úplné odstranění (obchod, nabídky vč. neplatnýc
 4. Build `static.yml -f mode=quick`, kontrola: všechny cesty 301 na konkurenta (ten 200), `grep -i <značka>` v homepage, `/api/index.json`, sitemapách a kategoriích prázdný.
 
 Mixit (22. 12. 2026): obchod 366 `mixit` skrytý, nabídky 483 + 993 skryté, hreflang 345 rejected, text z `batch5-4.json` odstraněn; staré URL 301 → `/obchod/svet-plodu/` (Svet plodov: oříšky, sušené ovoce, müsli, zdravé snacky; CJ kampaň schválená). CZ (kuponmat.cz) a PL řeší jejich vlastní weby.
+
+## Zaniklé URL → 301 místo 404 (22. 12. 2026)
+`freeze.py` (`gone_rules`) přidává do `_redirects` přesná pravidla 301 pro stránky, které z buildu vypadly — jen dokud stránka sama postavená není (statické `_redirects` mají přednost před soubory):
+- **letáky** se `status != 'published'` (Malina je po čase skrývá): `/letak/<slug>/` → `/letaky/<řetězec>/` (vypnutý řetězec → `/letaky/`), max. 300 nejnovějších; nic se nedoplňuje ručně,
+- **produkty `/akcie/<slug>/`** a **skryté kategorie `/kupony/<slug>/`** podle `scripts/data/gone-redirects.json` (potraviny → `/akcie/`, jinak nejbližší kategorie kupónů). Nový typ v `kuponmat-akce/akce_sk/taxonomy.py` nebo zrušená stránka = přidat řádek do JSONu. Neexistující cíl → hub sekce.
+Jednotlivé staré adresy (`/go/<id>/`, `/shop/...`) patří do D1 `redirects` (301). Žádné `*`: limit 100 dynamických pravidel.

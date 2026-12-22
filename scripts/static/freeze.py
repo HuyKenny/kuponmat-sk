@@ -301,6 +301,38 @@ class Freezer:
                     f'<p><a href="{t}" rel="nofollow sponsored">Pokračovať do obchodu</a></p></html>')
             self.save(self.rel_html(path), page.encode("utf-8"))
 
+    def built(self, path):
+        return (self.out / self.rel_html(path)).exists()
+
+    def gone_rules(self, db, taken):
+        """301s for pages that dropped out of the build, so old URLs (Google, CF logs) never 404:
+        expired flyers taken down (status != published) -> their chain page; removed /akcie/ products and hidden
+        coupon categories -> scripts/data/gone-redirects.json. Emitted only while the page itself is not built
+        (static _redirects win over assets). Exact rules only: a splat makes every later rule count against the
+        100 dynamic-rule limit and the deploy fails."""
+        rules = []
+
+        def add(src, tgt, hub):
+            if src in taken or self.built(src):
+                return
+            if not self.built(tgt):
+                tgt = hub
+            rules.append(f"{src} {tgt} 301")
+            taken.add(src)
+
+        for slug, chain, disabled in db.execute(
+                "SELECT f.slug, c.slug, c.disabled FROM flyers f JOIN flyer_chains c ON c.id = f.chain_id "
+                "WHERE f.market = 'sk' AND f.status != 'published' ORDER BY f.valid_to DESC LIMIT 300"):
+            if " " in slug or not slug.isascii():
+                continue
+            add(f"/letak/{slug}/", "/letaky/" if disabled else f"/letaky/{chain}/", "/letaky/")
+        gone = json.loads((Path(__file__).resolve().parents[1] / "data" / "gone-redirects.json").read_text(encoding="utf-8"))
+        for slug, tgt in gone.get("akcie", {}).items():
+            add(f"/akcie/{slug}/", tgt, "/akcie/")
+        for slug, tgt in gone.get("kupony", {}).items():
+            add(f"/kupony/{slug}/", tgt, "/obchody/")
+        return rules
+
     def write_redirects(self, db_path):
         lines = []
         if db_path:
@@ -309,6 +341,7 @@ class Freezer:
                 if " " in f or " " in t or not f.isascii():
                     continue
                 lines.append(f"{f} {t} {st}")
+            lines += self.gone_rules(db, {l.split(" ", 1)[0] for l in lines})
             db.close()
         for p, (st, loc) in sorted(self.redirects.items()):
             u = urllib.parse.urlsplit(loc)

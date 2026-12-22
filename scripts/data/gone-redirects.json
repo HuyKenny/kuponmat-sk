@@ -1,0 +1,23 @@
+{
+  "_doc": "301 targets for pages that drop out of the static build (scripts/static/freeze.py -> _redirects). A rule is emitted ONLY while the page itself is not built, so a product page with fresh deals or a re-shown category is served again (static _redirects win over assets). Targets must be built pages; a missing target falls back to the section hub. Expired flyers (/letak/<slug>/, status != published) need no entry: they go to their chain /letaky/<chain>/ automatically. Removed /akcie/ products: closest coupon category, food -> /akcie/ (this week's product deals).",
+  "akcie": {
+    "maslo": "/akcie/", "mlieko": "/akcie/", "jogurt": "/akcie/", "syr": "/akcie/", "tvaroh": "/akcie/", "smotana": "/akcie/",
+    "vajcia": "/akcie/", "natierky": "/akcie/", "kuracie-maso": "/akcie/", "hydina": "/akcie/", "bravcove-maso": "/akcie/",
+    "hovadzie-maso": "/akcie/", "salama-a-sunka": "/akcie/", "ryby": "/akcie/", "slane-snacky": "/akcie/", "ovocie": "/akcie/",
+    "zelenina": "/akcie/", "cokolada": "/akcie/", "sladkosti": "/akcie/", "dezerty": "/akcie/", "pecivo": "/akcie/",
+    "knedle": "/akcie/", "cestoviny-a-ryza": "/akcie/", "olej": "/akcie/", "omacky": "/akcie/", "napoje": "/akcie/",
+    "pivo": "/akcie/",
+    "kava": "/kupony/vina-kava-a-delikatesy/", "caj": "/kupony/vina-kava-a-delikatesy/",
+    "vino": "/kupony/vina-kava-a-delikatesy/", "destilaty": "/kupony/vina-kava-a-delikatesy/",
+    "pracie-prostriedky": "/letaky/dm/", "cistiace-prostriedky": "/letaky/dm/", "toaletny-papier": "/letaky/dm/",
+    "kozmetika": "/kupony/kozmetika-zdravie-vyziva/",
+    "pokrmy-pre-zvierata": "/kupony/krmivo-pre-zvierata/",
+    "hracky": "/kupony/detsky-tovar-a-hracky/", "drevene-hracky": "/kupony/detsky-tovar-a-hracky/",
+    "kuchynske-potreby": "/kupony/dom-a-zahrada/",
+    "kvety": "/kupony/kvety-a-darceky/",
+    "pyzama": "/kupony/spodna-bielizen/"
+  },
+  "kupony": {
+    "eroticky-tovar": "/kupony/spodna-bielizen/"
+  }
+}
