@@ -2,10 +2,10 @@
  * Brands that asked not to be listed on Kuponmat at all (store page, offers incl. expired ones, mentions in texts).
  * Every importer and every store-creating script drops a feed row, campaign or offer that matches one of these,
  * so a network sync never recreates the store. The existing DB rows are kept hidden (store status 'hidden' with
- * 'status' locked, offers 'hidden', hreflang pair 'rejected') and the store URL answers 410 (redirects row + the
- * gone Worker in wrangler.static.jsonc). Same list on kuponmat.cz (WordPress import blacklists).
+ * 'status' locked, offers 'hidden', hreflang pair 'rejected') and its old URLs 301 to a competitor store (redirects
+ * rows → static `_redirects`). Same list on kuponmat.cz (WordPress import blacklists).
  *
- * Add a brand: one entry below + hide its rows in D1 + 410 for its store path (docs/OPERATIONS.md → Brand opt-out).
+ * Add a brand: one entry below + hide its rows in D1 + 301 redirects (docs/OPERATIONS.md → Brand opt-out).
  */
 import { normalize } from './text';
 
